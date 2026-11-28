@@ -108,6 +108,31 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const [dl] = await Promise.all([page.waitForEvent('download', {timeout:15000}), page.click('#expBtn')]);
     check(/^etf-returns-\d{8}.*\.png$/.test(dl.suggestedFilename()), `匯出圖片（${dl.suggestedFilename()}）`);
 
+    // ---- VT 前 10 大頁：共用同一套程式、清單固定、狀態獨立 ----
+    await page.goto(BASE + 'returns.html');
+    await page.evaluate(() => localStorage.setItem('etf-removed', JSON.stringify(['2330', 'AAPL'])));   // 主頁移除過的項目，不應影響 VT 頁
+    await page.goto(BASE + 'vt.html'); await page.waitForSelector('#t tbody tr');
+    const vt = await page.evaluate(() => {
+      const heads = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾]/g, '').trim());
+      const wi = heads.indexOf('VT權重'), ci = heads.indexOf('代碼');
+      const rows = [...document.querySelectorAll('#t tbody tr')];
+      return {n:rows.length, codes:rows.map(t => t.cells[ci].textContent), wts:rows.map(t => parseFloat(t.cells[wi].textContent)),
+        hasManage:getComputedStyle(document.querySelector('.manage')).display !== 'none',
+        rmShown:[...document.querySelectorAll('.rm')].some(b => getComputedStyle(b).display !== 'none'),
+        hidden:S.hiddenCols.includes('nav') && S.hiddenCols.includes('mkt'), keys:Object.keys(localStorage), title:document.title,
+        have:DATA.rows.map(r => r.代碼)};
+    });
+    check(vt.n === 11 && vt.codes[0] === 'VT', `VT 頁列出 VT＋前 10 大（${vt.n} 列，第一列 ${vt.codes[0]}）`);
+    check(vt.wts.every((w, i) => i === 0 || w <= vt.wts[i - 1]), `預設依「VT 權重」由大到小（${vt.wts.slice(0, 4).join('、')}…）`);
+    check(['2330', 'AAPL'].every(c => vt.codes.includes(c)), '主頁移除 2330、AAPL 不影響 VT 頁');
+    check(!vt.hasManage && !vt.rmShown, 'VT 頁沒有「新增代碼、管理」連結與「✕」移除鈕');
+    check(vt.hidden && vt.keys.includes('etf-state-vt') && vt.title.includes('VT 前 10 大'), 'VT 頁欄位預設隱藏掛牌市場與淨值，狀態存在 etf-state-vt');
+    const [dlv] = await Promise.all([page.waitForEvent('download', {timeout:15000}), page.click('#expBtn')]);
+    check(/^vt-top10-\d{8}.*\.png$/.test(dlv.suggestedFilename()), `VT 頁匯出圖片（${dlv.suggestedFilename()}）`);
+    await page.goto(BASE + 'returns.html');
+    check(await page.evaluate(() => !DATA.rows.some(r => r.代碼 === '2330') && !!localStorage.getItem('etf-state')), '主頁照常套用自己的移除清單、狀態獨立');
+    await page.evaluate(() => localStorage.removeItem('etf-removed'));
+
     // ---- 主動型比較頁 ----
     await page.goto(BASE + 'compare.html');
     await page.waitForSelector('#t tbody tr');

@@ -17,6 +17,8 @@ h1 .sub { font-size:14px; margin-left:16px; white-space:nowrap; }
 .bar select, .bar input { font:inherit; }
 .span, .since, .mktf { display:flex; align-items:center; gap:6px; padding:3px 10px; border:1px solid var(--bd); border-radius:4px; background:#fafafa; white-space:nowrap; }
 .since input { width:4.2em; padding:1px 4px; border:1px solid var(--bd); border-radius:3px; }
+.fixed .rm { display:none; }   /* 固定清單的頁面不能移除項目 */
+.pnote { margin:0 0 8px; font-size:12px; color:#666; max-width:760px; }
 .mktf label { display:flex; align-items:center; gap:2px; cursor:pointer; }
 .span #spanR { color:#888; }
 .span input { width:160px; accent-color:#2c7a3f; }

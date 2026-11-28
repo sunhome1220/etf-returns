@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ETF報酬率">
+<title>VT 前 10 大成份股</title>
+<link rel="stylesheet" href="returns.css?v=c41dff08">
+</head>
+<body>
+<h1><a href="./" class="home" title="回首頁">投資工具</a> › VT 前 10 大成份股
+  <a href="returns.html" class="home sub">各年度含息報酬率</a><a href="watchlist.html" class="home sub">我的追蹤清單</a><a href="compare.html" class="home sub">主動型比較</a>
+  <button id="optBtn"></button><span class="fzb"><button id="fzDown" title="表格字體縮小">A−</button><button id="fzUp" title="表格字體放大">A＋</button></span><span data-install></span></h1>
+<div id="opts">
+<div class="bar">
+  <select id="view" title="切換各年度或近期報酬率"><option value="year">各年度</option><option value="recent">近期</option></select>
+  <span class="multi"><label title="今年初至今的報酬率"><input type="checkbox" id="optYtd">今年</label><span class="sep">｜</span><span title="近三年、近五年的報酬率">近三／五年：</span><label><input type="checkbox" id="optCum">累積</label><label><input type="checkbox" id="optAnn">年化</label></span>
+  <label class="span">年度範圍：近 <b id="spanN"></b> 年 <span id="spanR"></span>
+    <input id="span" type="range" min="1" step="1"></label>
+  <label class="since" title="依成立年度篩選（與表頭「成立年度」的 ≥／≤ 相同）">成立年度 <input id="sinceMin" type="number" inputmode="numeric" placeholder="不限">～<input id="sinceMax" type="number" inputmode="numeric" placeholder="不限"></label>
+  <span class="mktf" id="mktf" title="只看某幾種掛牌市場（全勾＝全部顯示；與「掛牌市場」欄的篩選相同）"></span>
+  <select id="method" title="報酬率算法（說明見頁面最下方）"><option value="simple">股息不再投入</option><option value="tr">股息再投入</option></select>
+  <select id="dec" title="數字的小數位數（全部欄位一起變動）"><option value="1">小數 1 位</option><option value="2">小數 2 位</option></select>
+  <input id="q" type="search" placeholder="搜尋代碼 / 名稱">
+  <button id="colBtn">欄位</button>
+  <button id="expBtn" title="依目前畫面匯出成圖片">匯出圖片</button>
+  <span id="info"></span>
+</div>
+<div class="bar addbar">
+  <button id="restore" style="display:none"></button>
+  <a href="watchlist.html" class="manage">新增代碼、管理我的追蹤清單 →</a>
+  <span id="amsg"></span>
+</div>
+<p class="pnote" id="pnote" style="display:none"></p>
+</div>
+<div class="wrap"><table id="t"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+<section class="explain">
+  <h2>說明</h2>
+  <details>
+    <summary>兩種報酬率算法（股息不再投入／再投入）</summary>
+    <div class="body">
+  <dl>
+    <dt>股息不再投入（預設）</dt>
+    <dd>股息領了就放著當現金，不再買回。和一般投資人自己對帳的方式相同，不需要假設何時、用什麼價格買回。<br>
+      公式：（該年最後收盤價 ＋ 當年除息合計 − 前一年最後收盤價）÷ 前一年最後收盤價；今年則用最新收盤價。</dd>
+    <dt>股息再投入（選項）</dt>
+    <dd>用 Yahoo 的「還原收盤價」計算：每次除息，假設股息在<b>除息日</b>就以當天價格買回同一檔，之後跟著漲跌。等同「報酬指數」的總報酬，也是基金績效、ETF 公開說明書的常見算法。<br>
+      公式：該年最後還原收盤價 ÷ 前一年最後還原收盤價 − 1<br>
+      <span class="warn">這是理想化的假設：實際上股息要到發放日（通常是除息後 3～6 週）才入帳，入帳後買回的價格也和除息日不同，所以真正自己再投入的結果和這個數字會有落差。</span></dd>
+  </dl>
+    </div>
+  </details>
+  <details>
+    <summary>為什麼兩種算法的數字不同</summary>
+    <div class="body">
+  <ul>
+    <li><b>股息的複利</b>：「再投入」假設股息在除息日就買回，之後跟著漲跌。除息後到年底若上漲，「再投入」較高；若下跌，「不再投入」較高。配息越多、越頻繁（月配、季配），差距越大；不配息的標的兩者相同。<br>
+      例：年初 100 元，年中除息 5 元（除息後 105 元），年底 120 元。不再投入：(120＋5−100)÷100 ＝ 25.0%；再投入：5 元以 105 元買回，持股變 1＋5÷105 倍，年底市值 120×1.0476 ＝ 125.7，報酬 25.7%。</li>
+    <li><b>股息歸屬年度</b>：兩種算法都以<b>除息日</b>歸年，不是發放日。12 月除息、隔年 1 月才入帳的股息算在除息那一年。</li>
+    <li><b>股票分割</b>：兩種算法都已把分割（如 0050 於 2025 年 6 月 1 拆 4）換算成相同基準，分割前後的價格與配息可直接比較。</li>
+    <li><b>上市當年</b>（斜體）：從上市第一天收盤價起算，不是從前一年底。</li>
+    <li><b>指數</b>：台灣報酬指數本身已含息再投入，加權指數不含息；兩者不受此切換影響。</li>
+  </ul>
+    </div>
+  </details>
+  <details>
+    <summary>近期報酬率怎麼算</summary>
+    <div class="body">
+  <ul>
+    <li>上方選單切換「各年度／近期」。近期包含近一週、近一月、近三月、近半年、近一年；勾選「今年」會在最前面多一欄今年初至今的報酬率（與各年度的今年欄相同）；近三年、近五年的累積與年化報酬率在「近三／五年」勾選後才顯示（預設不顯示，避免表格太寬）。</li>
+    <li><b>起點</b>：以最新收盤日往回推 7 天或 1／3／6／12／36／60 個月（日曆日），取那一天收盤；那天沒開盤就取之前最後一個交易日。例如最新收盤日是 10/28，近一月的起點就是 9/28（或之前最後一個交易日）。</li>
+    <li><b>股息</b>：跟著上方的算法切換。不再投入＝（最新價＋期間內除息合計−起點收盤價）÷ 起點收盤價；再投入＝最新還原價 ÷ 起點還原價 − 1。</li>
+    <li><b>年化</b>＝(1＋累積報酬率)^(1／年數)−1，也就是換算成平均每年的報酬率。</li>
+    <li>上市時間比期間短的顯示「上市未滿」。</li>
+  </ul>
+    </div>
+  </details>
+  <details>
+    <summary>距高低點、最大回撤、波動度怎麼算</summary>
+    <div class="body">
+  <ul>
+    <li>這幾欄（風險指標）排在報酬率後面（手機預設隱藏，可從「欄位」叫出），跟著上方的算法切換。期間的起點規則與近期報酬率相同，上市時間比期間短的顯示「上市未滿」。</li>
+    <li><b>距 52 週高點</b>：現在比近一年最高點低了多少。再投入＝最新還原價 ÷ 近一年最高還原價 − 1；不再投入＝從近一年任一天起算（最新價＋之後的除息合計）÷ 那天收盤價 − 1 的最低值。0% 表示就在高點。</li>
+    <li><b>距 52 週低點</b>：現在比近一年最低點高了多少（算法同上，取漲幅最大的值）。0% 表示就在低點；數字越大代表已經從低點反彈越多。</li>
+    <li><b>最大回撤</b>：近一年／近三年內，從某個高點跌到之後某個低點的最大跌幅（算法同上），代表期間內最慘時會被套多深。</li>
+    <li><b>年化波動度</b>：近一年每日報酬率（含息）的標準差 × √252，數字越大漲跌越劇烈。大盤型約 15～20%，槓桿型約兩倍。</li>
+  </ul>
+    </div>
+  </details>
+  <details>
+    <summary>資料更新方式與時間</summary>
+    <div class="body">
+  <ul>
+    <li><b>即時</b>：打開網頁時，重算「現價」「最後交易日漲跌」、<b>今年</b>與<b>近期</b>報酬率。台股用證交所即時報價（延遲約數秒～15 秒），美股、英股用 Yahoo（Yahoo 本身延遲約 15～20 分鐘，另有 5 分鐘快取）。網頁開著時，台股盤中每分鐘、美股與英股開盤時每 5 分鐘自動更新。表格下方「現價與報酬率更新於 10:32（3 分鐘前）」是最後一次成功取得資料的時間，抓不到新資料時會繼續顯示上次成功的時間。收盤後（台股 13:30）取得收盤價就不再重抓，表格下方改為「收盤資料」，資料時間即收盤時間（例：台股 2026/10/30 13:30 收盤）。</li>
+    <li><b>排程</b>：過去年度的報酬率不會再變，由 GitHub 排程每個平日執行兩次（台北約 15:17 台股收盤後、06:17 美股收盤後；GitHub 排程常會延遲數小時）。表格下方「排程更新於…」是排程實際執行完成的時間。</li>
+    <li>即時價格抓不到時（例如資料代理無法連線），整列沿用排程資料，表格下方會註明。台股 ETF 的淨值與折溢價用證交所「ETF 即時預估淨值」（盤中約每 15 秒更新，滑鼠移到淨值上可看時間與前一營業日淨值），折溢價＝現價 ÷ 淨值 − 1，正的是溢價（買貴了）；美股、英股沒有淨值資料。加權指數用證交所即時指數；報酬指數證交所沒有即時值時，以加權指數的即時漲跌估算（現價前加「≈」，除息旺季當天會略低於實際，收盤後以排程的正式值為準）。</li>
+  </ul>
+    </div>
+  </details>
+  <details>
+    <summary>手機 App 與更新紀錄</summary>
+    <div class="body">
+  <ul>
+    <li><b>iPhone／iPad</b>：用 Safari 打開本頁 → 分享按鈕 → 「加入主畫面」。</li>
+    <li><b>Android</b>：用 Chrome 打開本頁 → 標題旁的「安裝 App」（或選單 → 「安裝應用程式」／「加到主畫面」）。</li>
+    <li>網站有更新時，打開後會顯示更新內容；App 開著時有新版本，回到 App 會出現「網站有新版本，點這裡更新」。<a href="#" onclick="showChangelog(); return false">查看更新紀錄</a></li>
+    <li>App 從背景回到前景超過 10 分鐘，會自動重新抓最新價格。</li>
+  </ul>
+    </div>
+  </details>
+</section>
+
+<script src="watchlist.js?v=f185d8ba"></script>
+<script>
+// 排程產生的資料與資料代理網址（build.py 填入）；程式在 returns.js
+const PAGE = {"key": "etf-state-vt", "custom": false, "sort": "wt", "weight": true, "file": "vt-top10", "exportTitle": "VT 與前 10 大成份股"};   // 頁面設定（狀態 key、是否有自訂清單、預設排序…）
+const DATA = {"years": [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017], "updated": "—", "markets": {}, "marketOrder": ["台股", "美股", "英股", "加密貨幣"], "rows": [{"區": "全球", "類": "市值", "代碼": "VT", "名稱": "Vanguard Total World Stock ETF", "除息": "", "Yahoo代號": "", "成立": "", "wt": 100, "error": "尚未更新"}, {"區": "美國", "類": "個股-科", "代碼": "AAPL", "名稱": "蘋果", "除息": "", "Yahoo代號": "", "成立": "", "wt": 4.33, "error": "尚未更新"}, {"區": "美國", "類": "個股-科", "代碼": "NVDA", "名稱": "輝達", "除息": "", "Yahoo代號": "", "成立": "", "wt": 4.15, "error": "尚未更新"}, {"區": "美國", "類": "個股-科", "代碼": "MSFT", "名稱": "微軟", "除息": "", "Yahoo代號": "", "成立": "", "wt": 3.37, "error": "尚未更新"}, {"區": "美國", "類": "個股-科", "代碼": "AMZN", "名稱": "亞馬遜", "除息": "", "Yahoo代號": "", "成立": "", "wt": 2.03, "error": "尚未更新"}, {"區": "台灣", "類": "個股-科", "代碼": "2330", "名稱": "台積電", "除息": "", "Yahoo代號": "", "成立": "", "wt": 1.51, "error": "尚未更新"}, {"區": "美國", "類": "個股-科", "代碼": "GOOGL", "名稱": "Alphabet A", "除息": "", "Yahoo代號": "", "成立": "", "wt": 1.45, "error": "尚未更新"}, {"區": "美國", "類": "個股-科", "代碼": "AVGO", "名稱": "博通", "除息": "", "Yahoo代號": "", "成立": "", "wt": 1.32, "error": "尚未更新"}, {"區": "美國", "類": "個股-科", "代碼": "META", "名稱": "Meta", "除息": "", "Yahoo代號": "", "成立": "", "wt": 1.18, "error": "尚未更新"}, {"區": "美國", "類": "個股-科", "代碼": "GOOG", "名稱": "Alphabet C", "除息": "", "Yahoo代號": "", "成立": "", "wt": 1.12, "error": "尚未更新"}, {"區": "美國", "類": "個股-科", "代碼": "TSLA", "名稱": "特斯拉", "除息": "", "Yahoo代號": "", "成立": "", "wt": 1.02, "error": "尚未更新"}], "note": {"asOf": "2026-10-31", "source": "stockanalysis.com（VT 持股）", "text": "名單為 VT 前 10 大成份股，權重為約略值，會隨股價每日變動，名單每季更新；各檔報酬率以各自掛牌的幣別計算，不含匯率，台積電為台灣本地股（台幣）。"}};
+const PROXY = "https://etf.sunhome1220.workers.dev";
+</script>
+<script src="market.js?v=5d00b433"></script>
+<script src="export.js?v=36f5678d"></script>
+<script src="returns.js?v=aab253a1"></script>
+<script src="app.js?v=3a89563d"></script>
+</body>
+</html>

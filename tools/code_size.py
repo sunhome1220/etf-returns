@@ -10,7 +10,7 @@ FILE_MAX = 1000
 FUNC_MAX = 120
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = {".git", "node_modules", "__pycache__", "games", "wall"}   # games、wall 是獨立的小專案／第三方程式
-SKIP_FILES = {"returns.html"}   # 排程產生的頁面（內含資料）
+SKIP_FILES = {"returns.html", "vt.html"}   # 排程產生的頁面（內含資料）
 
 
 def code_files():
