@@ -33,6 +33,8 @@ const cols = [
   {k:'代碼', label:'代碼', get:r => ({sort:r.代碼, text:r.代碼})},
   {k:'名稱', label:'名稱', get:r => ({sort:r.名稱, text:r.名稱})},
   // 成立年度：Yahoo 該檔最早交易日（firstTradeDate）的年份
+  // VT 前 10 大頁才有：該檔在 VT 的權重（約略值，VT 本身為 100%）
+  ...(PAGE.weight ? [{k:'wt', label:'VT<br>權重', num:true, get:r => r.wt == null ? {sort:null, text:'(空白)'} : {sort:r.wt, text:r.wt.toFixed(r.wt >= 10 ? 0 : 2) + '%'}}] : []),
   {k:'since', label:'成立<br>年度', num:true, get:r => r.since ? {sort:+r.since.slice(0, 4), text:r.since.slice(0, 4)} : {sort:null, text:'(空白)'}},
   {k:'price', label:'現價', num:true, get:r => r.error ? {sort:null, text:'(無資料)'} : {sort:r.price, text:fmtNum(r.price)}},
   // 淨值：台股 ETF（證交所預估淨值，盤中即時）；折溢價＝現價 ÷ 淨值 − 1
@@ -66,7 +68,7 @@ const colByKey = Object.fromEntries(cols.map(c => [c.k, c]));
 
 // 狀態（存在瀏覽器，每天重新產生網頁後仍保留）
 const S = load() || {};
-S.sortKey = S.sortKey || 'y' + years[0];
+S.sortKey = S.sortKey || PAGE.sort || 'y' + years[0];
 S.sortDir = S.sortDir || -1;
 S.filters = S.filters || {};      // k -> {vals:[允許的文字] | null, min, max}；類別另有 and（true＝都要符合）
 if (S.filters.類 && S.filters.類.vals) S.filters.類.vals = [...new Set(S.filters.類.vals.map(t => t === '指數' ? '市值' : t))];   // 「指數」已併入「市值」
@@ -75,7 +77,7 @@ delete S.mode;                    // 「只看／隱藏勾選」已移除
 S.hiddenCols = S.hiddenCols || [];
 // 手機預設隱藏區域、類別、除息（可從「欄位」叫回）；只在使用者沒自訂過欄位時套用一次
 const MOBILE_HIDDEN = ['區', 'mkt', '類', '除息', 'divYtd', 'since', 'nav', 'prem', ...RISK.map(x => x[0])];
-const defaultHidden = () => innerWidth < 600 ? [...MOBILE_HIDDEN] : ['mkt'];   // 掛牌市場欄電腦也預設不顯示（改用上方查詢條件）
+const defaultHidden = () => [...(innerWidth < 600 ? MOBILE_HIDDEN : ['mkt']), ...(PAGE.custom ? [] : ['nav', 'prem'])];   // 掛牌市場欄電腦也預設不顯示（改用上方查詢條件）；固定清單的頁面沒有淨值
 if (!S.colsV) { if (!S.hiddenCols.length) S.hiddenCols = defaultHidden(); S.colsV = 4; }
 if (S.colsV === 2) { if (innerWidth < 600 && !S.hiddenCols.includes('since')) S.hiddenCols.push('since'); S.colsV = 3; }   // 新增的成立年度欄，手機預設也隱藏
 if (S.colsV === 3) { if (innerWidth < 600 && !S.hiddenCols.includes('divYtd')) S.hiddenCols.push('divYtd'); S.colsV = 4; }   // 新增的今年已除息欄，手機預設也隱藏
@@ -95,12 +97,12 @@ const methodName = () => S.calc === 'simple' ? '股息不再投入' : '股息再
 const MAX_SPAN = Math.min(10, years.length);
 S.span = Math.min(S.span || 3, MAX_SPAN);   // 報酬率年度範圍，預設近三年
 if (S.collapsed == null) S.collapsed = innerWidth < 600;   // 查詢選項區收合，手機預設收合
-function load() { try { return JSON.parse(localStorage.getItem('etf-state')); } catch (e) { return null; } }
-function save() { try { localStorage.setItem('etf-state', JSON.stringify(S)); } catch (e) {} }
+function load() { try { return JSON.parse(localStorage.getItem(PAGE.key)); } catch (e) { return null; } }
+function save() { try { localStorage.setItem(PAGE.key, JSON.stringify(S)); } catch (e) {} }
 
 const inView = c => c.year ? S.view === 'year' && c.year > years[0] - S.span
   : c.period ? S.view === 'recent' && (!c.multi || S[c.multi]) : true;
-const defaultSort = () => S.view === 'recent' ? 'py1' : 'y' + years[0];
+const defaultSort = () => PAGE.sort || (S.view === 'recent' ? 'py1' : 'y' + years[0]);
 // 欄位順序：S.colOrder＝使用者調整後的順序（單位）；報酬率欄（各年度或近期）算一個單位，整組移動
 const unitOf = c => c.year || c.period ? 'RET' : c.k;
 const UNIT_NAME = {get RET() { return S.view === 'recent' ? '近期報酬率' : '各年度報酬率'; }};
@@ -226,6 +228,7 @@ function cell(c, r) {
     case '類': { const ts = tagsOf(r); return `<td class="c${ts.join('、').length > 2 ? ' tsm' : ''}">${ts.map((t, i) => `${i ? '<span class="tsep">、</span>' : ''}<span class="t-${t}${i ? ' tg2' : ''}">${esc(t)}</span>`).join('')}</td>`; }
     case '除息': return `<td class="c div">${r.除息 || ''}</td>`;
     case '代碼': return `<td>${esc(v.text)}</td>`;
+    case 'wt': return `<td class="r">${v.sort == null ? '' : v.text}</td>`;   // 權重不是報酬，不上漲跌色
     case 'divYtd': return `<td class="r div">${v.sort == null ? '' : v.text}</td>`;
     case 'vol': return `<td class="r yr">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;   // 波動度不是報酬，不上色
     case 'since': return `<td class="c"${r.since ? ` title="${r.since}"` : ''}>${r.since ? v.text : ''}</td>`;
@@ -443,12 +446,12 @@ async function exportImage() {
     ? '算法：股息不再投入＝（該年最後收盤價＋當年除息合計−前一年最後收盤價）÷ 前一年最後收盤價；股息領了不再買回，以除息日歸年。'
     : '算法：股息再投入＝該年最後還原收盤價 ÷ 前一年最後還原收盤價 − 1；假設股息於除息日以當日價格買回（同報酬指數，實際入帳會晚數週）。';
   await TableImage.exportTable({
-    table:document.getElementById('t'), skipCols:1, sortDir:S.sortDir, title:'ETF 含息報酬率', sub,
+    table:document.getElementById('t'), skipCols:1, sortDir:S.sortDir, title:PAGE.exportTitle, sub,
     note:how + (S.view === 'recent'
       ? '近期：以最新收盤日往回推 7 天、1／3／6／12／36／60 個月，起點取該日或之前最後一個交易日收盤；年化＝(1＋累積)^(1/年數)−1。'
       : '今年為年初至今；斜體＝上市當年，從上市首日收盤起算。'),
     foot:document.querySelector('#t tfoot td').textContent.replace(genText(), '').trim() + '　' + genText(),
-    filename:`etf-returns-${DATA.updated.slice(0, 10).replace(/\//g, '')}${filterTag()}.png`,
+    filename:`${PAGE.file}-${DATA.updated.slice(0, 10).replace(/\//g, '')}${filterTag()}.png`,
   });
 }
 document.getElementById('expBtn').onclick = () => exportImage().catch(e => alert('匯出失敗：' + e.message));
@@ -865,6 +868,7 @@ setInterval(() => {
 const customRows = {};   // 代碼 → 計算好的自訂項目
 // 依個人清單組出表格資料：預設項目用預先算好的資料，自訂項目用瀏覽器算的資料
 function rebuildRows() {
+  if (!PAGE.custom) { DATA.rows = [...BASE]; render(); return; }   // 固定清單的頁面（如 VT 前 10 大）不套用「我的追蹤清單」
   DATA.rows = WL.items(BASE).map(it => {
     const src = it.source === 'default' ? baseByCode[it.代碼] : customRows[it.代碼];
     const row = src ? {...src} : {...it, custom:true, error:'載入中…'};
@@ -890,11 +894,11 @@ async function loadCustom() {
   rebuildRows();
   amsg('');
 }
-WL.onChange(loadCustom);   // 「我的追蹤清單」頁修改後即時同步
+if (PAGE.custom) WL.onChange(loadCustom);   // 「我的追蹤清單」頁修改後即時同步
 
 document.getElementById('restore').onclick = () => { WL.restoreAll(); rebuildRows(); amsg('已還原預設清單', 'ok'); };
 document.querySelector('#t tbody').addEventListener('click', e => {
-  const code = e.target.dataset.rm; if (!code) return;
+  const code = e.target.dataset.rm; if (!code || !PAGE.custom) return;
   const r = DATA.rows.find(x => x.代碼 === code);
   if (!confirm(`從你的清單移除 ${code} ${r ? r.名稱 : ''}？`)) return;
   WL.remove(code);
@@ -942,7 +946,14 @@ document.getElementById('mktf').addEventListener('change', () => {
   if (on.length === boxes.length) delete S.filters.mkt; else S.filters.mkt = {vals:on};
   render();
 });
-loadCustom();
+if (PAGE.custom) loadCustom();
+else {   // 固定清單的頁面：沒有新增代碼／還原；顯示名單說明
+  document.querySelector('.manage').style.display = 'none';
+  document.body.classList.add('fixed');   // 不顯示每列的「✕」（會動到「我的追蹤清單」）
+  const pn = document.getElementById('pnote');
+  if (DATA.note) { pn.textContent = `${DATA.note.text}　名單日期 ${DATA.note.asOf}，來源：${DATA.note.source}。`; pn.style.display = ''; }
+  rebuildRows();
+}
 liveRefresh();
 // 手機 App 常放在背景：回到前景時若已超過 10 分鐘，重新抓最新價格
 let hiddenSince = 0;

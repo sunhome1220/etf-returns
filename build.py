@@ -644,6 +644,44 @@ def load_rows(path=CSV_PATH):
         return [r for r in csv.DictReader(f) if r.get("代碼")]
 
 
+# ---- 頁面：同一套網頁程式（template.html＋returns.js）產生多個頁面，各自一份清單 ----
+# out＝輸出檔；src＝清單（None＝stocks.csv，否則為 JSON）；key＝瀏覽器狀態 key；custom＝是否套用「我的追蹤清單」；
+# sort＝預設排序欄；weight＝有「VT 權重」欄；file＝匯出圖片檔名前綴
+PAGES = [
+    {"out": "returns.html", "src": None, "title": "各年度含息報酬率", "nav": "各年度含息報酬率", "key": "etf-state",
+     "custom": True, "sort": None, "weight": False, "file": "etf-returns", "exportTitle": "ETF 含息報酬率"},
+    {"out": "vt.html", "src": "vt_top10.json", "title": "VT 前 10 大成份股", "nav": "VT 前 10 大", "key": "etf-state-vt",
+     "custom": False, "sort": "wt", "weight": True, "file": "vt-top10", "exportTitle": "VT 與前 10 大成份股"},
+]
+NAVS = [("returns.html", "各年度含息報酬率"), ("watchlist.html", "我的追蹤清單"), ("compare.html", "主動型比較"), ("vt.html", "VT 前 10 大")]
+
+
+def load_page_rows(page):
+    """頁面的清單列。JSON 清單的「權重」放進 wt；回傳 (rows, note)。"""
+    if not page["src"]:
+        return load_rows(), None
+    with open(os.path.join(HERE, page["src"]), encoding="utf-8") as f:
+        j = json.load(f)
+    rows = []
+    for it in j["items"]:
+        r = {k: "" for k in CSV_FIELDS}
+        r.update({k: it[k] for k in it if k in CSV_FIELDS})
+        r["wt"] = it.get("權重")
+        rows.append(r)
+    return rows, {"asOf": j.get("asOf"), "source": j.get("source"), "text": j.get("note")}
+
+
+def page_path(page):
+    return os.path.join(HERE, page["out"])
+
+
+def skeleton_payload(page, years):
+    """還沒有資料的頁面（第一次建立時）：只有清單，每列標示尚未更新，下次排程後補上。"""
+    rows, note = load_page_rows(page)
+    rows = [{**r, "error": "尚未更新"} for r in rows]
+    return {"years": years, "updated": "—", "markets": {}, "marketOrder": MARKET_ORDER, "rows": rows, "note": note}
+
+
 def save_rows(rows, path=CSV_PATH):
     with open(path, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, CSV_FIELDS, extrasaction="ignore")
@@ -671,17 +709,7 @@ def finish_row(r, markets):
         markets[m["market"]] = {"ts": m["ts"], "text": market_text(m)}
 
 
-def load_old_rows(path):
-    """上次輸出的 returns.html 裡的資料列 {代碼: row}；讀不到就空的。"""
-    try:
-        with open(path, encoding="utf-8") as f:
-            m = re.search(r"const DATA = (\{.*?\});\n", f.read(), re.S)
-        return {r["代碼"]: r for r in json.loads(m.group(1))["rows"]}
-    except Exception:
-        return {}
-
-
-def build(rows, years, hist=None, old=None):
+def build(rows, years, hist=None, old=None, nav=True):
     with ThreadPoolExecutor(8) as ex:
         results = list(ex.map(lambda r: analyze(r, years, hist), rows))
     markets = {}
@@ -697,7 +725,7 @@ def build(rows, years, hist=None, old=None):
         if not r.get("名稱"):
             r["名稱"] = (re.fullmatch(r"\d{4,6}[A-Z]?", r["代碼"]) and tw_name(r["代碼"])) or r.get("_yname") or r["代碼"]
         finish_row(r, markets)
-    navs = etf_nav()   # 台股 ETF 淨值（盤中為預估淨值）；網頁盤中再經資料代理 /etfnav 更新
+    navs = etf_nav() if nav else {}   # 台股 ETF 淨值（盤中為預估淨值）；網頁盤中再經資料代理 /etfnav 更新
     for r in results:
         if r["代碼"] in navs and re.search(r"\.TWO?$", r.get("symbol") or ""):
             r["nav"] = navs[r["代碼"]]
@@ -731,9 +759,14 @@ def stamp_versions(html):
     return re.sub(r'(src|href)="([\w.-]+\.(?:js|css))(?:\?v=\w+)?"', ver, html)
 
 
-def write_html(payload, out=os.path.join(HERE, "returns.html")):
+def write_html(payload, page=None):
+    page = page or PAGES[0]
     with open(os.path.join(HERE, "template.html"), encoding="utf-8") as f:
         html = f.read()
+    nav = "".join('<a href="%s" class="home sub">%s</a>' % (h, t) for h, t in NAVS if h != page["out"])
+    html = html.replace("/*TITLE*/", page["title"]).replace("/*NAV*/", nav)
+    cfg = {k: page[k] for k in ("key", "custom", "sort", "weight", "file", "exportTitle")}
+    html = html.replace("/*PAGE*/null", json.dumps(cfg, ensure_ascii=False))
     html = html.replace("/*DATA*/null", json.dumps(payload, ensure_ascii=False))
     # 資料代理網址：環境變數 PROXY_URL 或 proxy.txt
     proxy = os.environ.get("PROXY_URL", "")
@@ -741,7 +774,7 @@ def write_html(payload, out=os.path.join(HERE, "returns.html")):
     if not proxy and os.path.exists(ptxt):
         proxy = open(ptxt, encoding="utf-8").read().strip()
     html = html.replace("/*PROXY*/''", json.dumps(proxy.rstrip("/")))
-    with open(out, "w", encoding="utf-8") as f:
+    with open(page_path(page), "w", encoding="utf-8") as f:
         f.write(stamp_versions(html))
     for name in STATIC_PAGES:   # 其他頁面的版本號一併更新
         p = os.path.join(HERE, name)
@@ -812,37 +845,54 @@ def tw_name(code):
     return None
 
 
+def read_page_data(page):
+    """頁面現有的資料 payload；沒有或讀不到回傳 None。"""
+    try:
+        with open(page_path(page), encoding="utf-8") as f:
+            m = re.search(r"const DATA = (\{.*?\});\n", f.read(), re.S)
+        return json.loads(m.group(1))
+    except Exception:
+        return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--years", type=int, default=DEFAULT_YEARS, help="抓取年數(含今年)")
-    ap.add_argument("--csv", default=CSV_PATH)
+    ap.add_argument("--csv", default=CSV_PATH, help="報酬率頁的清單")
     ap.add_argument("--full", action="store_true", help="忽略 history.json，全部重算")
-    ap.add_argument("--out", default=os.path.join(HERE, "returns.html"))
-    ap.add_argument("--html-only", action="store_true", help="不抓資料，只用現有 returns.html 的資料重新產生頁面（改了 template.html 或 js／css 後執行）")
+    ap.add_argument("--html-only", action="store_true", help="不抓資料，只用各頁現有的資料重新產生頁面（改了 template.html 或 js／css 後執行）")
     args = ap.parse_args()
+    years = get_years(args.years)
 
     if args.html_only:
-        with open(args.out, encoding="utf-8") as f:
-            m = re.search(r"const DATA = (\{.*?\});\n", f.read(), re.S)
-        write_html(json.loads(m.group(1)), args.out)
-        print("已重新產生", args.out)
+        for page in PAGES:
+            payload = read_page_data(page) or skeleton_payload(page, years)
+            write_html(payload, page)
+            print("已重新產生", page["out"])
         return
 
     hist = {} if args.full else load_hist()
-    payload = build(load_rows(args.csv), get_years(args.years), hist, load_old_rows(args.out))
-    series = payload.pop("_series")
-    cmp = build_compare(series, ir_daily(hist)) if series else None
-    if cmp:
-        with open(COMPARE_PATH, "w", encoding="utf-8") as f:
-            json.dump(cmp, f, ensure_ascii=False, separators=(",", ":"))
-        print("已輸出 %s（%d 檔、%d 個交易日、基準 %s）" % (COMPARE_PATH, len(cmp["funds"]), len(cmp["dates"]), "、".join(cmp["bench"]) or "無"))
+    for page in PAGES:
+        main_page = page is PAGES[0]
+        rows, note = (load_rows(args.csv), None) if main_page else load_page_rows(page)
+        old = {r["代碼"]: r for r in (read_page_data(page) or {}).get("rows", [])}
+        payload = build(rows, years, hist, old, nav=main_page)
+        series = payload.pop("_series")
+        if note:
+            payload["note"] = note
+        if main_page:
+            cmp = build_compare(series, ir_daily(hist)) if series else None
+            if cmp:
+                with open(COMPARE_PATH, "w", encoding="utf-8") as f:
+                    json.dump(cmp, f, ensure_ascii=False, separators=(",", ":"))
+                print("已輸出 %s（%d 檔、%d 個交易日、基準 %s）" % (COMPARE_PATH, len(cmp["funds"]), len(cmp["dates"]), "、".join(cmp["bench"]) or "無"))
+        for r in payload["rows"]:
+            print("%-8s %-12s %s" % (r["代碼"], r["名稱"], r.get("error", "OK")))
+        for m in payload["markets"].values():
+            print(m["text"])
+        write_html(payload, page)
+        print("已輸出", page["out"])
     save_hist(hist)
-    for r in payload["rows"]:
-        print("%-8s %-12s %s" % (r["代碼"], r["名稱"], r.get("error", "OK")))
-    for m in payload["markets"].values():
-        print(m["text"])
-    write_html(payload, args.out)
-    print("已輸出", args.out)
 
 
 if __name__ == "__main__":

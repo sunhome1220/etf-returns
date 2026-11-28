@@ -104,6 +104,39 @@ class Crypto(unittest.TestCase):
         self.assertLess(build.risk_stats(pts_c, divs_c)["vol"]["v"], 30)   # 股票維持 √252（C 約 18.7%）
 
 
+class Pages(unittest.TestCase):
+    def test_vt_top10_list(self):
+        page = next(p for p in build.PAGES if p["out"] == "vt.html")
+        rows, note = build.load_page_rows(page)
+        self.assertEqual(rows[0]["代碼"], "VT")                  # VT 本身第一筆（基準）
+        self.assertEqual(len(rows), 11)                          # VT＋前 10 大
+        codes = [r["代碼"] for r in rows]
+        self.assertEqual(len(codes), len(set(codes)), "代碼重複")
+        w = [r["wt"] for r in rows[1:]]
+        self.assertEqual(w, sorted(w, reverse=True), "權重要由大到小")
+        self.assertTrue(all(0 < x < 10 for x in w) and rows[0]["wt"] == 100)
+        self.assertTrue(note["asOf"] and note["source"] and note["text"])
+        known = {"市值", "個股-科", "個股-穩"}
+        self.assertTrue(all(r["類"] in known and r["區"] in {"美國", "台灣", "全球"} and r["名稱"] for r in rows))
+
+    def test_pages_output_and_nav(self):
+        # 兩頁各自的設定、導覽連結（不含自己）、骨架資料（第一次建立時）
+        years = build.get_years()
+        for page in build.PAGES:
+            payload = build.skeleton_payload(page, years)
+            self.assertTrue(all(r["error"] == "尚未更新" for r in payload["rows"]))
+        vt = next(p for p in build.PAGES if p["out"] == "vt.html")
+        html = open(build.page_path(vt), encoding="utf-8").read()
+        self.assertIn("<title>VT 前 10 大成份股</title>", html)
+        self.assertNotIn('href="vt.html" class="home sub"', html)         # 不連到自己
+        self.assertIn('href="returns.html" class="home sub"', html)
+        self.assertRegex(html, r'src="returns\.js\?v=[0-9a-f]{8}"')
+        self.assertIn('"key": "etf-state-vt"', html)
+        main = open(build.page_path(build.PAGES[0]), encoding="utf-8").read()
+        self.assertIn('"key": "etf-state"', main)
+        self.assertIn('href="vt.html" class="home sub"', main)
+
+
 class StocksCsv(unittest.TestCase):
     def test_categories(self):
         rows = build.load_rows()

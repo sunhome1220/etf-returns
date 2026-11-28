@@ -13,12 +13,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ETF報酬率">
-<title>各年度含息報酬率</title>
+<title>/*TITLE*/</title>
 <link rel="stylesheet" href="returns.css">
 </head>
 <body>
-<h1><a href="./" class="home" title="回首頁">投資工具</a> › 各年度含息報酬率
-  <a href="watchlist.html" class="home sub">我的追蹤清單</a><a href="compare.html" class="home sub">主動型比較</a>
+<h1><a href="./" class="home" title="回首頁">投資工具</a> › /*TITLE*/
+  /*NAV*/
   <button id="optBtn"></button><span class="fzb"><button id="fzDown" title="表格字體縮小">A−</button><button id="fzUp" title="表格字體放大">A＋</button></span><span data-install></span></h1>
 <div id="opts">
 <div class="bar">
@@ -40,6 +40,7 @@
   <a href="watchlist.html" class="manage">新增代碼、管理我的追蹤清單 →</a>
   <span id="amsg"></span>
 </div>
+<p class="pnote" id="pnote" style="display:none"></p>
 </div>
 <div class="wrap"><table id="t"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
 <section class="explain">
@@ -121,6 +122,7 @@
 <script src="watchlist.js"></script>
 <script>
 // 排程產生的資料與資料代理網址（build.py 填入）；程式在 returns.js
+const PAGE = /*PAGE*/null;   // 頁面設定（狀態 key、是否有自訂清單、預設排序…）
 const DATA = /*DATA*/null;
 const PROXY = /*PROXY*/'';
 </script>
