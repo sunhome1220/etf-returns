@@ -2,7 +2,7 @@
 // 新增功能時，在 CHANGELOG 最前面加一筆（id 遞增）；使用者下次打開會看到上次之後的更新內容。
 const CHANGELOG = [
   {id:72, date:'2026-11-29', items:[
-    'QLD、TQQQ 的名稱也改成中文簡稱',
+    'QLD、TQQQ 的名稱也改成中文簡稱；QQQ 維持英文原名（Invesco QQQ Trust）',
   ]},
   {id:71, date:'2026-11-29', items:[
     '美股 ETF 名稱改成中文簡稱（Vanguard全美股市、Vanguard標普500、景順納斯達克100 等），不再被截斷',
