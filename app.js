@@ -1,6 +1,9 @@
 // 各頁共用：手機 App（加入主畫面）、更新內容通知。
 // 新增功能時，在 CHANGELOG 最前面加一筆（id 遞增）；使用者下次打開會看到上次之後的更新內容。
 const CHANGELOG = [
+  {id:73, date:'2026-11-29', items:[
+    '預設清單加入歐洲、韓國 ETF：VGK Vanguard歐洲、00709 富邦歐洲、EWY iShares南韓，新增區域「歐洲」「韓國」',
+  ]},
   {id:72, date:'2026-11-29', items:[
     'QLD、TQQQ 的名稱也改成中文簡稱；QQQ 改為 Invesco納斯達克100（發行商用英文、品名用中文）',
   ]},

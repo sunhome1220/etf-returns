@@ -113,7 +113,7 @@
 
 <script src="watchlist.js?v=f185d8ba"></script>
 <script>
-const REGIONS = ['台灣', '美國', '陸港', '日本', '印度', '全球'];
+const REGIONS = ['台灣', '美國', '陸港', '日本', '印度', '歐洲', '韓國', '全球'];
 const COLS = [
   {k:'代碼', label:'代碼'}, {k:'名稱', label:'名稱'}, {k:'區', label:'區域'}, {k:'類', label:'類別'},
   {k:'source', label:'來源'}, {k:'', label:'操作'},
@@ -237,6 +237,6 @@ $('ar').innerHTML += REGIONS.map(r => `<option>${r}</option>`).join('');
 WL.loadBase().then(b => { BASE = b; render(); })
   .catch(e => { $('tb').innerHTML = `<tr><td colspan="6" class="empty">${esc(e.message)}</td></tr>`; });
 </script>
-<script src="app.js?v=e6161c75"></script>
+<script src="app.js?v=c2c814d7"></script>
 </body>
 </html>
