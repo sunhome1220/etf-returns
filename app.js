@@ -5,7 +5,7 @@ const CHANGELOG = [
     'QLD、TQQQ 的名稱也改成中文簡稱；QQQ 維持英文原名（Invesco QQQ Trust）',
   ]},
   {id:71, date:'2026-11-29', items:[
-    '美股 ETF 名稱改成中文簡稱（Vanguard全美股市、Vanguard標普500、景順納斯達克100 等），不再被截斷',
+    '美股 ETF 名稱改成中文簡稱（Vanguard全美股市、Vanguard標普500 等），不再被截斷',
   ]},
   {id:70, date:'2026-11-29', items:[
     '「2026年成立」「尚未成立」「上市未滿」這類灰色斜體說明字再縮小，並會跟著字體大小按鈕縮放',
