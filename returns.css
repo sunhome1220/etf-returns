@@ -67,7 +67,7 @@ tr.picked td { background-color:#fff3c4 !important; }
 td.sorted { background-image:linear-gradient(rgba(44,122,63,.07), rgba(44,122,63,.07)); }
 th.sorted { background-image:linear-gradient(rgba(44,122,63,.16), rgba(44,122,63,.16)); }
 tbody tr:hover td { background-color:#fff7d6; }
-.note { color:#888; font-style:italic; font-size:10px; }
+.note { color:#888; font-style:italic; font-size:.72em; }
 th.yr, td.yr { width:5em; min-width:5em; }   /* 各年度欄寬一致 */
 .partial { font-style:italic; }
 .pos { color:var(--up); } .neg { color:var(--down); } .lowpos { color:var(--low); }
