@@ -104,6 +104,18 @@ class Crypto(unittest.TestCase):
         self.assertLess(build.risk_stats(pts_c, divs_c)["vol"]["v"], 30)   # 股票維持 √252（C 約 18.7%）
 
 
+class Forex(unittest.TestCase):
+    def test_currency_is_forex_market(self):
+        meta = {"instrumentType": "CURRENCY", "exchangeTimezoneName": "Europe/London", "gmtoffset": 0,
+                "regularMarketTime": 1793000000}
+        m = build.market_time(meta)
+        self.assertEqual(m["market"], "外匯")   # 不是英股
+        self.assertIn("外匯", build.MARKET_ORDER)
+        self.assertIn("24 小時", build.market_text(m))
+        self.assertNotIn("收盤", build.market_text(m))
+        self.assertEqual(build.market_time({**meta, "instrumentType": "ETF"})["market"], "英股")
+
+
 class Pages(unittest.TestCase):
     def test_vt_top10_list(self):
         page = next(p for p in build.PAGES if p["out"] == "vt.html")
@@ -140,7 +152,7 @@ class Pages(unittest.TestCase):
 class StocksCsv(unittest.TestCase):
     def test_categories(self):
         rows = build.load_rows()
-        known = {"主動", "市值", "高息", "主題", "槓桿", "反一", "金融", "動能", "中小", "加密貨幣",
+        known = {"主動", "市值", "高息", "主題", "槓桿", "反一", "金融", "動能", "中小", "加密貨幣", "匯率",
                  "個股-科", "個股-穩", "報酬指數", "加權指數"}
         codes = [r["代碼"] for r in rows]
         self.assertEqual(len(codes), len(set(codes)), "代碼重複")

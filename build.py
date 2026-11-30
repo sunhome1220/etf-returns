@@ -54,6 +54,8 @@ def market_time(meta):
     已收盤 → 以該交易日收盤時間為準；盤中 → 以最後成交時間為準。"""
     tz = meta.get("exchangeTimezoneName", "")
     name, city = MARKETS.get(tz, (meta.get("fullExchangeName", tz), tz))
+    if meta.get("instrumentType") == "CURRENCY":   # 匯率（Yahoo 的 XXXTWD=X）：交易所時區是倫敦，但不是英股
+        name, city = "外匯", "倫敦"
     off = meta.get("gmtoffset", 0)
     rmt = meta.get("regularMarketTime")
     reg = (meta.get("currentTradingPeriod") or {}).get("regular") or {}
@@ -631,7 +633,7 @@ def analyze_twse(row, years, hist, key, cached, missing):
 DEFAULT_YEARS = 10
 CSV_PATH = os.path.join(HERE, "stocks.csv")
 CSV_FIELDS = ["區", "類", "代碼", "名稱", "除息", "Yahoo代號", "成立"]
-MARKET_ORDER = ["台股", "美股", "英股", "加密貨幣"]
+MARKET_ORDER = ["台股", "美股", "英股", "外匯", "加密貨幣"]
 
 
 def get_years(n=DEFAULT_YEARS):
@@ -690,7 +692,7 @@ def save_rows(rows, path=CSV_PATH):
 
 
 def market_text(m):
-    state = "24 小時" if m["market"] == "加密貨幣" else "收盤" if m["closed"] else "盤中"   # 加密貨幣沒有收盤
+    state = "24 小時" if m["market"] in ("加密貨幣", "外匯") else "收盤" if m["closed"] else "盤中"   # 加密貨幣、外匯沒有收盤
     txt = "%s %s %s" % (m["market"], fmt_ts(m["ts"], m["off"]), state)
     if m["off"] != 28800:
         txt += "（%s時間，台北 %s）" % (m["city"], fmt_ts(m["ts"], 28800))
