@@ -120,7 +120,7 @@ const WL = (() => {
   }
   const MK = {'Asia/Taipei':['台股','台北'], 'America/New_York':['美股','紐約'], 'Europe/London':['英股','倫敦'],
     'UTC':['加密貨幣','UTC'], 'Etc/UTC':['加密貨幣','UTC']};
-  const REGION_BY_MARKET = {台股:'台灣', 美股:'美國', 英股:'全球', 加密貨幣:'全球'};
+  const REGION_BY_MARKET = {台股:'台灣', 美股:'美國', 英股:'全球', 加密貨幣:'全球', 外匯:'全球'};
   // '0050' → ['0050', '']；'vwra.l' → ['VWRA', 'VWRA.L']
   function parseCode(raw) {
     raw = String(raw || '').trim().toUpperCase();
@@ -139,7 +139,7 @@ const WL = (() => {
       if (d) { meta = d.meta; break; }
     }
     if (!meta) throw new Error(`查無 ${raw || code} 的資料（台股請輸入數字代碼，海外如 QQQ、VWRA.L）`);
-    const mkt = (MK[meta.exchangeTimezoneName] || [])[0];
+    const mkt = meta.instrumentType === 'CURRENCY' ? '外匯' : (MK[meta.exchangeTimezoneName] || [])[0];
     return {
       ...it,
       名稱:opts.名稱 || (mkt === '台股' && await twName(code)) || meta.shortName || meta.longName || code,

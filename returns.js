@@ -36,7 +36,7 @@ const cols = [
   // VT 前 10 大頁才有：該檔在 VT 的權重（約略值，VT 本身為 100%）
   ...(PAGE.weight ? [{k:'wt', label:'VT<br>權重', num:true, get:r => r.wt == null ? {sort:null, text:'(空白)'} : {sort:r.wt, text:r.wt.toFixed(r.wt >= 10 ? 0 : 2) + '%'}}] : []),
   {k:'since', label:'成立<br>年度', num:true, get:r => r.since ? {sort:+r.since.slice(0, 4), text:r.since.slice(0, 4)} : {sort:null, text:'(空白)'}},
-  {k:'price', label:'現價', num:true, get:r => r.error ? {sort:null, text:'(無資料)'} : {sort:r.price, text:fmtNum(r.price)}},
+  {k:'price', label:'現價', num:true, get:r => r.error ? {sort:null, text:'(無資料)'} : {sort:r.price, text:r.mkt === '外匯' ? r.price.toFixed(4) : fmtNum(r.price)}},
   // 淨值：台股 ETF（證交所預估淨值，盤中即時）；折溢價＝現價 ÷ 淨值 − 1
   {k:'nav', label:'淨值', num:true, get:r => r.nav ? {sort:r.nav.v, text:fmtNum(r.nav.v)} : {sort:null, text:'(空白)'}},
   {k:'prem', label:'折溢價', num:true, get:r => r.nav && r.price ? {sort:(r.price / r.nav.v - 1) * 100, text:fmtPct((r.price / r.nav.v - 1) * 100)} : {sort:null, text:'(空白)'}},
@@ -468,7 +468,7 @@ function fmtTs(ts, off) {
 }
 function marketTime(meta) {  // 與 build.py market_time 相同：已收盤以收盤時間為準
   const tz = meta.exchangeTimezoneName || '';
-  const [market, city] = WL.MK[tz] || [meta.fullExchangeName || tz, tz];
+  const [market, city] = meta.instrumentType === 'CURRENCY' ? ['外匯', '倫敦'] : WL.MK[tz] || [meta.fullExchangeName || tz, tz];
   const off = meta.gmtoffset || 0, rmt = meta.regularMarketTime;
   const reg = (meta.currentTradingPeriod || {}).regular;
   const now = Date.now() / 1000;
@@ -483,7 +483,7 @@ function marketTime(meta) {  // 與 build.py market_time 相同：已收盤以�
   return {market, city, ts, closed:!open, off};
 }
 function marketTextOf(m) {
-  let t = `${m.market} ${fmtTs(m.ts, m.off)} ${m.market === '加密貨幣' ? '24 小時' : m.closed ? '收盤' : '盤中'}`;   // 加密貨幣沒有收盤
+  let t = `${m.market} ${fmtTs(m.ts, m.off)} ${m.market === '加密貨幣' || m.market === '外匯' ? '24 小時' : m.closed ? '收盤' : '盤中'}`;   // 加密貨幣沒有收盤
   if (m.off !== 28800) t += `（${m.city}時間，台北 ${fmtTs(m.ts, 28800)}）`;
   return t;
 }
