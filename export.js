@@ -69,7 +69,11 @@ const TableImage = (() => {
         const inner = !lbl && !nm && kids.length === 1 && kids[0].textContent.trim() === c.textContent.trim() ? kids[0] : null;
         const tc = getComputedStyle(lbl || nm || inner || c);
         g.font = font(tc); g.fillStyle = tc.color;
-        if (nm && nm.scrollWidth > nm.clientWidth) {   // 名稱被截斷：圖片上同樣以 … 結尾
+        if (nm && nm.classList.contains('wrap')) {   // 名稱折行：依欄寬逐字換行，與畫面一致
+          const t = lines.join(''); lines.length = 0; let cur = '';
+          for (const ch of t) { if (cur && g.measureText(cur + ch).width > nm.clientWidth) { lines.push(cur); cur = ''; } cur += ch; }
+          lines.push(cur);
+        } else if (nm && nm.scrollWidth > nm.clientWidth) {   // 名稱被截斷：圖片上同樣以 … 結尾
           let t = lines[0];
           while (t.length > 1 && g.measureText(t + '…').width > nm.clientWidth) t = t.slice(0, -1);
           lines[0] = t + '…';

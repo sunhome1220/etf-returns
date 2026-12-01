@@ -212,11 +212,12 @@ function head() {
 
 // 名稱是否放得進 9 個中文字的寬度（依實際字型量測，結果快取）
 const nameCtx = document.createElement('canvas').getContext('2d'), nameFit = {};
-function nameFits(t) {
+function nameClass(t) {   // 名稱樣式：放得下＝''、縮小一級＝' sm'、縮小一級後還放不下＝' wrap'（折成兩行，不用 … 截斷）
   if (!(t in nameFit)) {
     const cs = getComputedStyle(document.body);
     nameCtx.font = `${cs.fontSize} ${cs.fontFamily}`;
-    nameFit[t] = nameCtx.measureText(t).width <= nameCtx.measureText('國'.repeat(9)).width + 0.5;
+    const ratio = nameCtx.measureText(t).width / nameCtx.measureText('國'.repeat(9)).width;
+    nameFit[t] = ratio <= 1.0 + .005 ? '' : ratio <= 1 / .86 ? ' sm' : ' wrap';
   }
   return nameFit[t];
 }
@@ -232,7 +233,7 @@ function cell(c, r) {
     case 'divYtd': return `<td class="r div">${v.sort == null ? '' : v.text}</td>`;
     case 'vol': return `<td class="r yr">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;   // 波動度不是報酬，不上色
     case 'since': return `<td class="c"${r.since ? ` title="${r.since}"` : ''}>${r.since ? v.text : ''}</td>`;
-    case '名稱': return `<td class="stk" title="${esc(v.text)}"><span class="nm${nameFits(v.text) ? '' : ' sm'}">${esc(v.text)}</span>` +
+    case '名稱': return `<td class="stk" title="${esc(v.text)}"><span class="nm${nameClass(v.text)}">${esc(v.text)}</span>` +
       `${r.custom ? '<span class="tag">自訂</span>' : ''}</td>`;
     case 'nav': return `<td class="r"${r.nav ? ` title="${r.nav.d ? `${r.nav.d.replace(/(\d{4})(\d\d)(\d\d)/, '$1/$2/$3')} ${r.nav.t} ` : ''}預估淨值${r.nav.prev ? `；前一營業日淨值 ${fmtNum(r.nav.prev)}` : ''}"` : ''}>${r.nav ? v.text : ''}</td>`;
     case 'prem': return v.sort == null ? '<td></td>' : `<td class="r ${v.sort < 0 ? 'neg' : 'pos'}" title="正＝溢價（市價高於淨值），負＝折價">${v.text}</td>`;
