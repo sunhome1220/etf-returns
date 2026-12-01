@@ -69,7 +69,11 @@ const TableImage = (() => {
         const inner = !lbl && !nm && kids.length === 1 && kids[0].textContent.trim() === c.textContent.trim() ? kids[0] : null;
         const tc = getComputedStyle(lbl || nm || inner || c);
         g.font = font(tc); g.fillStyle = tc.color;
-        if (nm && nm.classList.contains('wrap')) {   // 名稱折行：依欄寬逐字換行，與畫面一致
+        let enFont = null;
+        if (nm && nm.classList.contains('two')) {   // 英文發行商（略小）一行、中文品名一行
+          const en = nm.querySelector('.en'); enFont = font(getComputedStyle(en));
+          lines.length = 0; lines.push(en.textContent, nm.textContent.slice(en.textContent.length));
+        } else if (nm && nm.classList.contains('wrap')) {   // 名稱折行：依欄寬逐字換行，與畫面一致
           const parts = ['']; for (const n of nm.childNodes) { if (n.nodeName === 'BR') parts.push(''); else parts[parts.length - 1] += n.textContent; }
           lines.length = 0;
           if (parts.length > 1) lines.push(...parts);   // 已在英文與中文之間換行
@@ -93,7 +97,7 @@ const TableImage = (() => {
         g.textAlign = al;
         const tx = al === 'center' ? x + w / 2 : al === 'right' ? x + w - parseFloat(cs.paddingRight) : x + parseFloat(cs.paddingLeft);
         const lh = parseFloat(tc.fontSize) * 1.3, y0 = y + (lbl ? h - lines.length * lh - 4 : h - lines.length * lh) / 2 + lh / 2 + (lbl ? 6 : 0);
-        lines.forEach((s, i) => g.fillText(s, tx, y0 + i * lh));
+        lines.forEach((s, i) => { g.font = i === 0 && enFont ? enFont : font(tc); g.fillText(s, tx, y0 + i * lh); });
       }
       g.textAlign = 'left'; g.font = '12px ' + fam; g.fillStyle = '#444';
       let fy = top + TB + 18;

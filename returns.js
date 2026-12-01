@@ -231,6 +231,12 @@ function nameClass(t) {   // 名稱樣式：放得下＝''、縮小一級＝' sm
 }
 // 折行的名稱：換行放在「英文／數字 → 中文」的交界（如 ProShares⏎兩倍納斯達克100）；有多個交界時取兩行寬度較大者最小的，沒有交界就交給瀏覽器依欄寬折
 function nameHtml(t) {
+  // 英文開頭（發行商，如 Vanguard、ProShares、Invesco、iShares）＋後面的品名：統一分兩行，英文（略小）在上、中文品名在下
+  const m = /^([A-Za-z]{3,})(?![A-Za-z])(.+)$/.exec(t);
+  if (m) {
+    const rc = nameClass(m[2]);
+    return `<span class="nm two${rc ? ' sm' : ''}"><span class="en">${esc(m[1])}</span><br>${esc(m[2])}</span>`;
+  }
   const cls = nameClass(t);
   if (cls !== ' wrap') return `<span class="nm${cls}">${esc(t)}</span>`;
   let best = -1, bw = Infinity;

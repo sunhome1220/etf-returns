@@ -32,7 +32,9 @@ body.collapsed .wrap { max-height:calc(100vh - 60px); }
 /* 名稱最寬 9 個中文字；超過的縮小一級（.sm），再放不下就縮小並折成兩行（.wrap） */
 .nm { display:inline-block; max-width:9em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom; }
 .nm.sm { font-size:.86em; max-width:calc(9em / .86); }
-.nm.wrap { font-size:.8em; max-width:calc(9em / .8); white-space:normal; overflow:visible; line-height:1.2; overflow-wrap:anywhere; }
+.nm.two { white-space:nowrap; overflow:visible; max-width:none; line-height:1.25; }   /* 英文發行商（略小）換行中文品名；<br> 換行，不用 normal（中文可斷字，表格窄時名稱欄會被擠成一個字寬） */
+.nm.two .en { font-size:.8em; }
+.nm.wrap { font-size:.8em; max-width:calc(9em / .8); min-width:8em; white-space:normal; overflow:visible; line-height:1.2; overflow-wrap:anywhere; }
 .tag { margin-left:6px; font-size:11px; color:#2c7a3f; border:1px solid #2c7a3f; border-radius:3px; padding:0 3px; }
 table { border-collapse:collapse; white-space:nowrap; }
 /* 表格字級：預設 13px（手機 12px），可用標題旁 A−／A＋ 調整（--fz） */

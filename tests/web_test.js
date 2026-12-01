@@ -48,7 +48,9 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(tot.ti > 0 && tot.checked > 50 && tot.bad === 0, `勾選期間總報酬：欄位出現，${tot.checked} 檔數值＝各年度連乘（${tot.nYears} 個年度）`);
     await page.uncheck('#optTot');
     const nmHtml = await page.$$eval('#t .nm', a => a.map(e => e.innerHTML));
-    check(nmHtml.some(h => h.includes('<br>')) && nmHtml.filter(h => h.includes('<br>')).every(h => /[A-Za-z0-9)）%]<br>[一-鿿]/.test(h)), '名稱太長折行時，換行放在英文與中文之間（不用 … 截斷）');
+    check(nmHtml.some(h => h.includes('<br>')) && nmHtml.filter(h => h.includes('<br>')).every(h => /(<\/span>|[A-Za-z0-9)）%])<br>[一-鿿0-9]/.test(h)), '名稱太長折行時，換行放在英文與中文之間（不用 … 截斷）');
+    const two = await page.$$eval('#t .nm.two', a => a.map(e => [e.querySelector('.en').textContent, e.textContent]));
+    check(two.length >= 8 && two.every(([en, t]) => /^[A-Za-z]{3,}$/.test(en) && t.length > en.length) && two.some(([en, t]) => en === 'ProShares' && t.startsWith('ProShares兩倍')), `英文開頭的名稱統一兩行（英文一行、中文品名一行）：${two.length} 檔`);
 
     // Python 與瀏覽器計算一致
     const diff = await page.evaluate(cases => {
