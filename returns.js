@@ -43,6 +43,13 @@ const cols = [
   {k:'chg', label:'最後交易<br>日漲跌', num:true, get:r => r.chg == null ? {sort:null, text:'(無資料)'} : {sort:r.chg, text:fmtPct(r.chg)}},
   ...years.map(y => ({k:'y' + y, year:y, label:String(y), num:true, get:r => yearValue(r, y)})),
   // 近期模式的「今年」＝今年年度報酬率（年初至今），勾選才顯示
+  // 期間總報酬：所選年度範圍內各年度報酬率連乘（只有勾選「期間總報酬」才顯示）；缺的年度（上市前）不算，斜體＝不是整段期間
+  {k:'ytot', ytot:true, label:'期間<br>總報酬', num:true, get:r => {
+    const ys = years.filter(y => y > years[0] - S.span), vs = ys.map(y => yearValue(r, y).sort).filter(v => v != null);
+    if (!vs.length) return {sort:null, text:'(空白)'};
+    const v = (vs.reduce((p, x) => p * (1 + x / 100), 1) - 1) * 100;
+    return {sort:v, text:fmtPct(v), partial:vs.length < ys.length, n:vs.length};
+  }},
   {k:'pytd', period:true, multi:'ytd', label:'今年', num:true, get:r => yearValue(r, years[0])},
   // 近期報酬率；n = 年化的年數
   // multi：近三年／近五年的累積（cum）、年化（ann），由查詢選項決定是否顯示
@@ -91,6 +98,7 @@ S.calc = S.calc || 'simple';        // 'simple' 股息不再投入（預設）| 
 S.dec = S.dec === 2 ? 2 : 1;        // 小數位數，預設 1 位
 S.view = S.view === 'recent' ? 'recent' : 'year';   // 'year' 各年度 | 'recent' 近期
 S.cum = !!S.cum; S.ann = !!S.ann;    // 近期是否顯示近三年／近五年的累積、年化（預設不顯示，避免太寬）
+S.tot = !!S.tot;                     // 各年度是否多一欄「期間總報酬」（所選年度範圍的累積，預設不顯示）
 S.ytd = !!S.ytd;                     // 近期是否顯示「今年」（預設不顯示）
 const needLong = () => S.view === 'recent' && (S.cum || S.ann);   // 要近五年的資料
 const methodName = () => S.calc === 'simple' ? '股息不再投入' : '股息再投入';
@@ -100,11 +108,11 @@ if (S.collapsed == null) S.collapsed = innerWidth < 600;   // 查詢選項區收
 function load() { try { return JSON.parse(localStorage.getItem(PAGE.key)); } catch (e) { return null; } }
 function save() { try { localStorage.setItem(PAGE.key, JSON.stringify(S)); } catch (e) {} }
 
-const inView = c => c.year ? S.view === 'year' && c.year > years[0] - S.span
+const inView = c => c.ytot ? S.view === 'year' && S.tot : c.year ? S.view === 'year' && c.year > years[0] - S.span
   : c.period ? S.view === 'recent' && (!c.multi || S[c.multi]) : true;
 const defaultSort = () => PAGE.sort || (S.view === 'recent' ? 'py1' : 'y' + years[0]);
 // 欄位順序：S.colOrder＝使用者調整後的順序（單位）；報酬率欄（各年度或近期）算一個單位，整組移動
-const unitOf = c => c.year || c.period ? 'RET' : c.k;
+const unitOf = c => c.year || c.period || c.ytot ? 'RET' : c.k;
 const UNIT_NAME = {get RET() { return S.view === 'recent' ? '近期報酬率' : '各年度報酬率'; }};
 function units() {
   const def = [...new Set(cols.map(unitOf))];
@@ -188,16 +196,16 @@ function cmp(c, dir) {
 
 function head() {
   const vc = visCols();
-  const nYear = vc.filter(c => c.year || c.period).length;
+  const nYear = vc.filter(c => c.year || c.period || c.ytot).length;
   // 群組列：連續的報酬率欄、風險指標欄各一格標題，其餘留白（欄位順序可調整，所以逐段組）
-  const grpOf = c => c.year || c.period ? 'ret' : c.risk ? 'risk' : '';
+  const grpOf = c => c.year || c.period || c.ytot ? 'ret' : c.risk ? 'risk' : '';
   const runs = [];
   for (const c of vc) { const g = grpOf(c), last = runs[runs.length - 1]; if (last && last.g === g) last.n++; else runs.push({g, n:1}); }
   const retTitle = nYear <= 2 ? `${S.view === 'recent' ? '近期' : ''}報酬率<br><span class="gm">${S.calc === 'simple' ? '不再投入' : '再投入'}</span>`   // 欄位少時用短標題
     : `${S.view === 'recent' ? '近期' : '各年度'}含息報酬率<span class="gm">（${methodName()}）</span>`;
   const th = vc.map(c => {
     const s = S.sortKey === c.k ? (S.sortDir < 0 ? '▼' : '▲') : '⇅';
-    return `<th${c.year || c.risk ? ' class="yr"' : c.period ? ' class="yr pd"' : c.k === '名稱' ? ' class="stk"' : ''}><div class="h"><span class="tools"><span class="s" data-sort="${c.k}">${s}</span>` +
+    return `<th${c.year || c.risk || c.ytot ? ' class="yr"' : c.period ? ' class="yr pd"' : c.k === '名稱' ? ' class="stk"' : ''}><div class="h"><span class="tools"><span class="s" data-sort="${c.k}">${s}</span>` +
       `<button class="f${S.filters[c.k] ? ' on' : ''}" data-f="${c.k}" title="篩選">▾</button></span>` +
       `<span class="lbl" data-sort="${c.k}">${c.label}</span></div></th>`;
   }).join('');
@@ -254,7 +262,7 @@ function cell(c, r) {
   }
   if (v.sort == null) return `<td class="r yr note">${v.text === '(空白)' ? '' : v.text}</td>`;
   const cl = v.sort < 0 ? 'neg' : v.sort < 10 ? 'lowpos' : 'pos';
-  return `<td class="r yr ${cl}${v.partial ? ' partial' : ''}"${v.partial ? ` title="${r.listed} 上市起算"` : ''}>${v.text}</td>`;
+  return `<td class="r yr ${cl}${v.partial ? ' partial' : ''}"${v.partial ? ` title="${c.ytot ? `只含 ${v.n} 個年度（其餘年度尚未上市）` : `${r.listed} 上市起算`}"` : ''}>${v.text}</td>`;
 }
 
 // 目前排序的欄位（排序欄不在畫面上時用預設排序）
@@ -283,7 +291,7 @@ function body() {
   document.getElementById('info').textContent =
     `顯示 ${rows.length} / ${DATA.rows.length} 檔 · 勾選 ${pk.size} · ` +
     (S.view === 'recent' ? '近期＝最新收盤日往回推算，年化＝換算成平均每年' : '今年為年初至今，斜體＝上市當年');
-  document.querySelector('.span').style.display = S.view === 'recent' ? 'none' : '';
+  document.querySelector('.span').style.display = S.view === 'recent' ? 'none' : '';   // 年度範圍與「期間總報酬」同一組
   document.querySelector('.multi').style.display = S.view === 'recent' ? '' : 'none';
   document.querySelector('#t tfoot').innerHTML =
     `<tr><td colspan="${vc.length + 1}"><div><b>資料時間</b>　${marketText(rows)}` +
@@ -931,10 +939,10 @@ viewEl.addEventListener('change', () => {
   S.view = viewEl.value; render();
   if (needLong() && LIVE.state === 'done' && !LIVE.long) liveRefresh();   // 近三年、近五年需要較長的資料
 });
-const cumEl = document.getElementById('optCum'), annEl = document.getElementById('optAnn'), ytdEl = document.getElementById('optYtd');
-cumEl.checked = S.cum; annEl.checked = S.ann; ytdEl.checked = S.ytd;
-[cumEl, annEl, ytdEl].forEach(el => el.addEventListener('change', () => {
-  S.cum = cumEl.checked; S.ann = annEl.checked; S.ytd = ytdEl.checked; render();
+const cumEl = document.getElementById('optCum'), annEl = document.getElementById('optAnn'), ytdEl = document.getElementById('optYtd'), totEl = document.getElementById('optTot');
+cumEl.checked = S.cum; annEl.checked = S.ann; ytdEl.checked = S.ytd; totEl.checked = S.tot;
+[cumEl, annEl, ytdEl, totEl].forEach(el => el.addEventListener('change', () => {
+  S.cum = cumEl.checked; S.ann = annEl.checked; S.ytd = ytdEl.checked; S.tot = totEl.checked; render();
   if (needLong() && LIVE.state === 'done' && !LIVE.long) liveRefresh();
 }));
 const decEl = document.getElementById('dec');

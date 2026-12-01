@@ -21,7 +21,7 @@ h1 .sub { font-size:14px; margin-left:16px; white-space:nowrap; }
 .pnote { margin:0 0 8px; font-size:12px; color:#666; max-width:760px; }
 .mktf label { display:flex; align-items:center; gap:2px; cursor:pointer; }
 .span #spanR { color:#888; }
-.span input { width:160px; accent-color:#2c7a3f; }
+.span input[type=range] { width:160px; accent-color:#2c7a3f; }
 .wrap { overflow:auto; max-height:calc(100vh - 150px); }
 body.collapsed #opts { display:none; }
 body.collapsed .wrap { max-height:calc(100vh - 60px); }
@@ -123,7 +123,7 @@ tfoot td > div { width:0; min-width:100%; }   /* 不讓頁尾文字撐寬欄位 
   .bar { gap:6px; font-size:12px; }   /* 查詢選項：字小一點、年度範圍不換行 */
   .bar button { padding:2px 8px; }
   .span, .since, .multi, .mktf { padding:2px 6px; gap:4px; }
-  .span input { width:90px; }
+  .span input[type=range] { width:90px; }
   .bar input[type=search] { width:120px; }
   th, td { padding:2px 3px; }
   th.yr, td.yr { width:4.6em; min-width:4.6em; }

@@ -27,6 +27,26 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await page.waitForFunction(() => typeof LIVE !== 'undefined' && LIVE.state !== 'loading', null, {timeout:20000});
     const nRows = await page.evaluate(() => DATA.rows.length);
     check(await page.$$eval('#t tbody tr', a => a.length) === nRows, `報酬率頁顯示全部 ${nRows} 檔`);
+    // 期間總報酬欄：預設不顯示；勾選後＝所選年度範圍各年度報酬率連乘
+    const hd = () => page.$$eval('#t thead tr.cols th', a => a.map(t => t.textContent.replace(/[⇅▼▲▾]/g, '').trim()));
+    check(!(await hd()).includes('期間總報酬'), '期間總報酬欄預設不顯示');
+    await page.check('#optTot');
+    const tot = await page.$$eval('#t tbody tr', trs => {
+      const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, ''));
+      const ti = hs.indexOf('期間總報酬'), yi = hs.map((h, i) => /^\d{4}$/.test(h) ? i : -1).filter(i => i >= 0);
+      const num = td => /^-?\d+(\.\d+)?%$/.test(td.textContent.trim()) ? parseFloat(td.textContent) : null;
+      let checked = 0, bad = 0;
+      for (const tr of trs) {
+        const tds = [...tr.children], ys = yi.map(i => num(tds[i])).filter(v => v != null), t = num(tds[ti]);
+        if (!ys.length || t == null) continue;
+        checked++;
+        const want = (ys.reduce((p, x) => p * (1 + x / 100), 1) - 1) * 100;
+        if (Math.abs(want - t) > 0.4) bad++;
+      }
+      return {ti, nYears: yi.length, checked, bad};
+    });
+    check(tot.ti > 0 && tot.checked > 50 && tot.bad === 0, `勾選期間總報酬：欄位出現，${tot.checked} 檔數值＝各年度連乘（${tot.nYears} 個年度）`);
+    await page.uncheck('#optTot');
     const nmHtml = await page.$$eval('#t .nm', a => a.map(e => e.innerHTML));
     check(nmHtml.some(h => h.includes('<br>')) && nmHtml.filter(h => h.includes('<br>')).every(h => /[A-Za-z0-9)）%]<br>[一-鿿]/.test(h)), '名稱太長折行時，換行放在英文與中文之間（不用 … 截斷）');
 
