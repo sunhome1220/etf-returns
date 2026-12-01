@@ -152,7 +152,7 @@ class Pages(unittest.TestCase):
 class StocksCsv(unittest.TestCase):
     def test_categories(self):
         rows = build.load_rows()
-        known = {"主動", "市值", "高息", "主題", "槓桿", "反一", "金融", "動能", "中小", "加密貨幣", "匯率",
+        known = {"主動", "市值", "高息", "主題", "槓桿", "反一", "金融", "動能", "中小", "加密貨幣", "匯率", "債券",
                  "個股-科", "個股-穩", "報酬指數", "加權指數"}
         codes = [r["代碼"] for r in rows]
         self.assertEqual(len(codes), len(set(codes)), "代碼重複")
