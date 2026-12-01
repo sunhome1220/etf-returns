@@ -221,6 +221,18 @@ function nameClass(t) {   // 名稱樣式：放得下＝''、縮小一級＝' sm
   }
   return nameFit[t];
 }
+// 折行的名稱：換行放在「英文／數字 → 中文」的交界（如 ProShares⏎兩倍納斯達克100）；有多個交界時取兩行寬度較大者最小的，沒有交界就交給瀏覽器依欄寬折
+function nameHtml(t) {
+  const cls = nameClass(t);
+  if (cls !== ' wrap') return `<span class="nm${cls}">${esc(t)}</span>`;
+  let best = -1, bw = Infinity;
+  for (let i = 1; i < t.length; i++) {
+    if (!/[A-Za-z0-9)）%]/.test(t[i - 1]) || !/[一-鿿]/.test(t[i])) continue;
+    const w = Math.max(nameCtx.measureText(t.slice(0, i)).width, nameCtx.measureText(t.slice(i)).width);
+    if (w < bw) { bw = w; best = i; }
+  }
+  return `<span class="nm wrap">${best < 0 ? esc(t) : esc(t.slice(0, best)) + '<br>' + esc(t.slice(best))}</span>`;
+}
 function cell(c, r) {
   const v = c.get(r);
   switch (c.k) {
@@ -233,7 +245,7 @@ function cell(c, r) {
     case 'divYtd': return `<td class="r div">${v.sort == null ? '' : v.text}</td>`;
     case 'vol': return `<td class="r yr">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;   // 波動度不是報酬，不上色
     case 'since': return `<td class="c"${r.since ? ` title="${r.since}"` : ''}>${r.since ? v.text : ''}</td>`;
-    case '名稱': return `<td class="stk" title="${esc(v.text)}"><span class="nm${nameClass(v.text)}">${esc(v.text)}</span>` +
+    case '名稱': return `<td class="stk" title="${esc(v.text)}">${nameHtml(v.text)}` +
       `${r.custom ? '<span class="tag">自訂</span>' : ''}</td>`;
     case 'nav': return `<td class="r"${r.nav ? ` title="${r.nav.d ? `${r.nav.d.replace(/(\d{4})(\d\d)(\d\d)/, '$1/$2/$3')} ${r.nav.t} ` : ''}預估淨值${r.nav.prev ? `；前一營業日淨值 ${fmtNum(r.nav.prev)}` : ''}"` : ''}>${r.nav ? v.text : ''}</td>`;
     case 'prem': return v.sort == null ? '<td></td>' : `<td class="r ${v.sort < 0 ? 'neg' : 'pos'}" title="正＝溢價（市價高於淨值），負＝折價">${v.text}</td>`;

@@ -27,6 +27,8 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await page.waitForFunction(() => typeof LIVE !== 'undefined' && LIVE.state !== 'loading', null, {timeout:20000});
     const nRows = await page.evaluate(() => DATA.rows.length);
     check(await page.$$eval('#t tbody tr', a => a.length) === nRows, `報酬率頁顯示全部 ${nRows} 檔`);
+    const nmHtml = await page.$$eval('#t .nm', a => a.map(e => e.innerHTML));
+    check(nmHtml.some(h => h.includes('<br>')) && nmHtml.filter(h => h.includes('<br>')).every(h => /[A-Za-z0-9)）%]<br>[一-鿿]/.test(h)), '名稱太長折行時，換行放在英文與中文之間（不用 … 截斷）');
 
     // Python 與瀏覽器計算一致
     const diff = await page.evaluate(cases => {
