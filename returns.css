@@ -67,8 +67,6 @@ th .f.on { background:#f0b400; border-color:#f0b400; }
 td.c { text-align:center; } td.r { text-align:right; font-variant-numeric:tabular-nums; }
 tbody td { background:#fff; }   /* 不透明底色，固定的名稱欄才蓋得住捲過去的欄位 */
 tbody tr:nth-child(even) td { background:#f5f5f5; }
-tr.個股-穩 td { background:#e3f0e3; }
-tr.個股-穩:nth-child(even) td { background:#d3e7d3; }
 tr.picked td { background-color:#fff3c4 !important; }
 /* 排序中的欄：疊一層淡綠（不蓋掉斑馬紋、勾選底色）；匯出圖片同樣畫上 */
 td.sorted { background-image:linear-gradient(rgba(44,122,63,.07), rgba(44,122,63,.07)); }
