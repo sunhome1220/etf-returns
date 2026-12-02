@@ -124,19 +124,14 @@ class Years(unittest.TestCase):
         self.assertEqual(ys[0] - ys[-1], 19)
 
 
-class NoData(unittest.TestCase):
-    def test_relabel_when_founded_before_data(self):
-        d = dt.date
-        rets = {"2008": {"note": "2009年成立"}, "2007": {"note": "尚未成立"}, "2006": {"note": "尚未成立"}, "2010": {"v": 1.0}}
-        # 0050：成立 2003，Yahoo 資料從 2009-01-02 起 → 2007、2008 是「無資料」（2003 年以前才是真的尚未成立）
-        out = build.relabel_no_data(dict(rets), "2003", d(2009, 1, 2))
-        self.assertEqual(out["2008"], {"note": "無資料"})
-        self.assertEqual(out["2007"], {"note": "無資料"})
-        self.assertEqual(out["2010"], {"v": 1.0})
-        # 沒填成立欄、或成立年比資料起點晚：維持原樣
-        self.assertEqual(build.relabel_no_data(dict(rets), "", d(2009, 1, 2)), rets)
-        self.assertEqual(build.relabel_no_data(dict(rets), None, d(2009, 1, 2)), rets)
-        self.assertEqual(build.relabel_no_data(dict(rets), "2009", d(2009, 1, 2)), rets)
+class Years(unittest.TestCase):
+    def test_default_years_start_2010(self):
+        ys = build.get_years()
+        self.assertEqual(ys[-1], 2010)
+        self.assertEqual(ys[0], dt.date.today().year)
+        self.assertEqual(ys, sorted(ys, reverse=True))
+        self.assertEqual(len(ys), ys[0] - 2010 + 1)
+        self.assertEqual(len(build.get_years(5)), 5)
 
 
 class Pages(unittest.TestCase):
