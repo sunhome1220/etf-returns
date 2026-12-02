@@ -331,12 +331,11 @@ $('legend').addEventListener('click', e => {
   const it = e.target.closest('[data-rm]'); if (!it || !it.dataset.rm) return;
   S.chart = S.chart.filter(x => x !== it.dataset.rm); render();
 });
-// 匯出圖片（export.js 與報酬率頁共用）：表格＋目前期間、算法、基準、排序
+// 匯出圖片（export.js 與報酬率頁共用）：表格＋目前期間、算法、基準（排序看排序欄的底色與 ▼／▲，不另外說明）
 $('expBtn').onclick = () => {
-  const n = dates.length - 1, s0 = startIdx(), c = COLS.find(x => x.k === S.sort) || COLS[5];
+  const n = dates.length - 1, s0 = startIdx();
   const sub = [s0 >= 0 ? `${dates[s0]} 收盤 → ${dates[n]}` : `各自上市首日 → ${dates[n]}`,
-    S.method === 'v' ? '股息再投入' : '股息不再投入', `基準 ${S.bench === 'IR0001' ? '台灣報酬指數' : '0050'}`,
-    `依「${c.label.replace(/<br>/g, '')}」${S.dir < 0 ? '由高到低' : '由低到高'}排序`].join('・');
+    S.method === 'v' ? '股息再投入' : '股息不再投入', `基準 ${S.bench === 'IR0001' ? '台灣報酬指數' : '0050'}`].join('・');
   TableImage.exportTable({
     table:$('t'), sortDir:S.dir, title:'主動型 ETF 比較', sub,
     note:'超額報酬＝期間報酬 − 基準同期；起點欄有 * 的是比起點晚上市，從上市首日起算（基準也從同一天起算）。' +

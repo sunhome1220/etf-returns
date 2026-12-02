@@ -157,11 +157,9 @@ document.getElementById('fzUp').onclick = () => { S.fz++; applyFz(); render(); }
 document.getElementById('colBtn').onclick = e => { e.stopPropagation(); openCols(e.currentTarget); };
 // ---- 匯出圖片：依目前畫面（篩選、排序、欄位）把表格畫成 PNG，方便分享 ----
 async function exportImage() {
-  // 副標題：期間、算法、排序、資料日期與篩選條件；表格下方：目前算法說明
-  const sc = sortCol();
-  const sortTxt = `依「${sc.label.replace(/<br>/g, '')}」${sc.num ? (S.sortDir < 0 ? '由高到低' : '由低到高') : (S.sortDir < 0 ? 'Z→A' : 'A→Z')}排序`;
+  // 副標題：期間、算法、資料日期與篩選條件（排序一目了然——排序欄有底色與 ▼／▲——不再另外說明）；表格下方：目前算法說明
   const sub = [S.view === 'recent' ? '近期報酬率' : `各年度報酬率（${S.yFrom === S.yTo ? S.yFrom : S.yFrom + '～' + S.yTo}）`,
-    methodName(), sortTxt, `資料日期 ${DATA.updated.slice(0, 10)}`, filterDesc()].filter(Boolean).join('・');
+    methodName(), `資料日期 ${DATA.updated.slice(0, 10)}`, filterDesc()].filter(Boolean).join('・');
   const how = S.calc === 'simple'
     ? '算法：股息不再投入＝（該年最後收盤價＋當年除息合計−前一年最後收盤價）÷ 前一年最後收盤價；股息領了不再買回，以除息日歸年。'
     : '算法：股息再投入＝該年最後還原收盤價 ÷ 前一年最後還原收盤價 − 1；假設股息於除息日以當日價格買回（同報酬指數，實際入帳會晚數週）。';
