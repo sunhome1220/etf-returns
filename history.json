@@ -693,14 +693,15 @@
   }
  },
  "0050": {
+  "bf": true,
   "from": 2007,
   "listed": "2009-01-02",
   "returns": {
    "2007": {
-    "note": "尚未成立"
+    "note": "無資料"
    },
    "2008": {
-    "note": "2009年成立"
+    "note": "無資料"
    },
    "2009": {
     "partial": true,
@@ -774,11 +775,12 @@
   }
  },
  "0052": {
+  "bf": true,
   "from": 2007,
   "listed": "2008-01-02",
   "returns": {
    "2007": {
-    "note": "2008年成立"
+    "note": "無資料"
    },
    "2008": {
     "partial": true,
@@ -856,11 +858,12 @@
   }
  },
  "0053": {
+  "bf": true,
   "from": 2007,
   "listed": "2008-01-02",
   "returns": {
    "2007": {
-    "note": "2008年成立"
+    "note": "無資料"
    },
    "2008": {
     "partial": true,
@@ -938,11 +941,12 @@
   }
  },
  "0055": {
+  "bf": true,
   "from": 2007,
   "listed": "2008-01-02",
   "returns": {
    "2007": {
-    "note": "2008年成立"
+    "note": "無資料"
    },
    "2008": {
     "partial": true,
@@ -1020,11 +1024,12 @@
   }
  },
  "0056": {
+  "bf": true,
   "from": 2007,
   "listed": "2008-01-02",
   "returns": {
    "2007": {
-    "note": "2008年成立"
+    "note": "無資料"
    },
    "2008": {
     "partial": true,
@@ -6325,6 +6330,7 @@
   }
  },
  "2308": {
+  "bf": true,
   "from": 2007,
   "listed": null,
   "returns": {
@@ -6407,6 +6413,7 @@
   }
  },
  "2317": {
+  "bf": true,
   "from": 2007,
   "listed": null,
   "returns": {
@@ -6489,6 +6496,7 @@
   }
  },
  "2330": {
+  "bf": true,
   "from": 2007,
   "listed": null,
   "returns": {
@@ -6571,6 +6579,7 @@
   }
  },
  "2412": {
+  "bf": true,
   "from": 2007,
   "listed": null,
   "returns": {
@@ -6653,6 +6662,7 @@
   }
  },
  "2454": {
+  "bf": true,
   "from": 2007,
   "listed": null,
   "returns": {
