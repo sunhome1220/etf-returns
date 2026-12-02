@@ -98,6 +98,7 @@ S.calc = S.calc || 'simple';        // 'simple' 股息不再投入（預設）| 
 S.dec = S.dec === 2 ? 2 : 1;        // 小數位數，預設 1 位
 S.view = S.view === 'recent' ? 'recent' : 'year';   // 'year' 各年度 | 'recent' 近期
 S.cum = !!S.cum; S.ann = !!S.ann;    // 近期是否顯示近三年／近五年的累積、年化（預設不顯示，避免太寬）
+S.issuer = !!S.issuer;                // 名稱是否顯示英文發行商（Vanguard、ProShares…），預設不顯示；滑鼠移上去仍顯示全名
 S.tot = !!S.tot;                     // 各年度是否多一欄「期間總報酬」（所選年度範圍的累積，預設不顯示）
 S.ytd = !!S.ytd;                     // 近期是否顯示「今年」（預設不顯示）
 const needLong = () => S.view === 'recent' && (S.cum || S.ann);   // 要近五年的資料
@@ -234,8 +235,11 @@ function nameHtml(t) {
   // 英文開頭（發行商，如 Vanguard、ProShares、Invesco、iShares）＋後面的品名：統一分兩行，英文（略小）在上、中文品名在下
   const m = /^([A-Za-z]{3,})(?![A-Za-z])(.+)$/.exec(t);
   if (m) {
-    const rc = nameClass(m[2]);
-    return `<span class="nm two${rc ? ' sm' : ''}"><span class="en">${esc(m[1])}</span><br>${esc(m[2])}</span>`;
+    if (S.issuer) {   // 顯示發行商：手機分兩行，電腦／平板同一行（<br> 由樣式依螢幕寬度隱藏）
+      const rc = nameClass(m[2]);
+      return `<span class="nm two${rc ? ' sm' : ''}"><span class="en">${esc(m[1])}</span><br>${esc(m[2])}</span>`;
+    }
+    t = m[2];   // 不顯示發行商：只留品名（儲存格的 title 仍是全名）
   }
   const cls = nameClass(t);
   if (cls !== ' wrap') return `<span class="nm${cls}">${esc(t)}</span>`;
@@ -945,6 +949,9 @@ viewEl.addEventListener('change', () => {
   S.view = viewEl.value; render();
   if (needLong() && LIVE.state === 'done' && !LIVE.long) liveRefresh();   // 近三年、近五年需要較長的資料
 });
+const issuerEl = document.getElementById('optIssuer');
+issuerEl.checked = S.issuer;
+issuerEl.addEventListener('change', () => { S.issuer = issuerEl.checked; render(); });
 const cumEl = document.getElementById('optCum'), annEl = document.getElementById('optAnn'), ytdEl = document.getElementById('optYtd'), totEl = document.getElementById('optTot');
 cumEl.checked = S.cum; annEl.checked = S.ann; ytdEl.checked = S.ytd; totEl.checked = S.tot;
 [cumEl, annEl, ytdEl, totEl].forEach(el => el.addEventListener('change', () => {

@@ -70,10 +70,11 @@ const TableImage = (() => {
         const tc = getComputedStyle(lbl || nm || inner || c);
         g.font = font(tc); g.fillStyle = tc.color;
         let enFont = null;
-        if (nm && nm.classList.contains('two')) {   // 英文發行商（略小）一行、中文品名一行
+        const brShown = !!nm && [...nm.querySelectorAll('br')].some(b => getComputedStyle(b).display !== 'none');   // 手機才換行
+        if (nm && nm.classList.contains('two') && brShown) {   // 英文發行商（略小）一行、中文品名一行
           const en = nm.querySelector('.en'); enFont = font(getComputedStyle(en));
           lines.length = 0; lines.push(en.textContent, nm.textContent.slice(en.textContent.length));
-        } else if (nm && nm.classList.contains('wrap')) {   // 名稱折行：依欄寬逐字換行，與畫面一致
+        } else if (nm && nm.classList.contains('wrap') && getComputedStyle(nm).whiteSpace !== 'nowrap') {   // 名稱折行：依欄寬逐字換行，與畫面一致
           const parts = ['']; for (const n of nm.childNodes) { if (n.nodeName === 'BR') parts.push(''); else parts[parts.length - 1] += n.textContent; }
           lines.length = 0;
           if (parts.length > 1) lines.push(...parts);   // 已在英文與中文之間換行
