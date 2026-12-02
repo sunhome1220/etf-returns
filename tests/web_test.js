@@ -67,6 +67,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await page.fill('#q', ''); await page.waitForTimeout(200);
     const cht = await page.$$eval('#t tbody tr', trs => { const tr = trs.find(t => t.cells[5] && t.cells[5].textContent.trim() === '2412'); const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')); const ci = hs.indexOf('代碼'); const row = trs.find(t => t.cells[ci] && t.cells[ci].textContent.trim() === '2412'); return row ? [getComputedStyle(row.cells[ci]).backgroundColor, getComputedStyle(row.cells[hs.indexOf('名稱')]).backgroundColor] : null; });
     check(cht && cht.every(c => c === 'rgb(255, 255, 255)' || c === 'rgb(245, 245, 245)'), `中華電（個股-穩）那一列沒有綠色底（代碼、名稱格底色 ${cht && cht.join('、')}）`);
+    check((await page.$eval('.explain', e => e.textContent)).includes('只有正報酬才標紅、負報酬才標綠'), '說明區有排名顏色的正負規則');
     // 排名上色：各欄最高 1/5 粗體紅（rk-up）、最低 1/5 墨綠（rk-dn）；回撤、距高點只標最差，距低點只標最高
     const rankCol = name => page.$$eval('#t tbody tr', (trs, name) => {
       const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf(name);
