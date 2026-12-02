@@ -66,8 +66,25 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(after.length >= 1 && after.every(r => r.code !== hiRows[0].code || r.cls.includes('vol-hi')), '搜尋篩選後，波動度的顏色門檻不變');
     await page.fill('#q', ''); await page.waitForTimeout(200);
     const cht = await page.$$eval('#t tbody tr', trs => { const tr = trs.find(t => t.cells[5] && t.cells[5].textContent.trim() === '2412'); const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')); const ci = hs.indexOf('代碼'); const row = trs.find(t => t.cells[ci] && t.cells[ci].textContent.trim() === '2412'); return row ? [getComputedStyle(row.cells[ci]).backgroundColor, getComputedStyle(row.cells[hs.indexOf('名稱')]).backgroundColor] : null; });
-    check(cht && cht.every(c => c === 'rgb(255, 255, 255)' || c === 'rgb(245, 245, 245)'), `中華電（個股-穩）那一列沒有綠色底（代碼、名稱格底色 ${cht && cht.join('、')}）`);
+    check(cht && cht.every(c => c === 'rgb(255, 255, 255)' || c === 'rgb(245, 245, 245)'), `中華電（個股）那一列沒有綠色底（代碼、名稱格底色 ${cht && cht.join('、')}）`);
     check((await page.$eval('.explain', e => e.textContent)).includes('只有正報酬才標紅、負報酬才標綠'), '說明區有排名顏色的正負規則');
+    // 類別「個股」：個股-科、個股-穩合併；舊名稱（已存的篩選、自訂項目）自動對應
+    const tagInfo = await page.evaluate(() => ({
+      old: DATA.rows.filter(r => /個股-/.test(r.類)).length,
+      stock: DATA.rows.filter(r => tagsOf(r)[0] === '個股').length,
+      mapped: [tagsOf({類: '個股-科'}), tagsOf({類: '個股-穩、高息'}), tagsOf({類: '指數'})].map(x => x.join('、')),
+      color: (() => { const el = document.querySelector('#t tbody .t-個股'); return el ? getComputedStyle(el).color + '|' + getComputedStyle(el).fontWeight : null; })()}));
+    check(tagInfo.old === 0 && tagInfo.stock >= 7 && tagInfo.mapped.join('／') === '個股／個股、高息／市值' && tagInfo.color === 'rgb(109, 76, 65)|600', `類別「個股」：${tagInfo.stock} 檔，無舊名稱；舊名稱對應 ${tagInfo.mapped.join('／')}`);
+    {   // 瀏覽器裡已存的舊類別篩選會轉成「個股」
+      const old2 = await browser.newContext({viewport:{width:1400, height:900}, serviceWorkers:'block'});
+      await old2.route(/\/(chart|mis|twname)\/|\/etfnav/, r => r.fulfill({status:500, body:'offline'}));
+      await old2.addInitScript(() => { try { if (!localStorage.getItem('etf-state')) localStorage.setItem('etf-state', JSON.stringify({filters: {'類': {vals: ['個股-科', '個股-穩']}}})); } catch (e) {} });
+      const op2 = await old2.newPage(); await op2.goto(BASE + 'returns.html');
+      await op2.waitForFunction(() => typeof LIVE !== 'undefined' && LIVE.state !== 'loading', null, {timeout:20000});
+      const f = await op2.evaluate(() => [S.filters.類.vals.join('、'), document.querySelectorAll('#t tbody tr').length]);
+      check(f[0] === '個股' && f[1] >= 7, `舊的類別篩選（個股-科、個股-穩）轉成「個股」：${f[0]}，顯示 ${f[1]} 檔`);
+      await old2.close();
+    }
     // 排名上色：各欄最高 1/5 粗體紅（rk-up）、最低 1/5 墨綠（rk-dn）；回撤、距高點只標最差，距低點只標最高
     const rankCol = name => page.$$eval('#t tbody tr', (trs, name) => {
       const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf(name);

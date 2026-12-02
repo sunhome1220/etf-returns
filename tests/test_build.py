@@ -146,7 +146,7 @@ class Pages(unittest.TestCase):
         self.assertEqual(w, sorted(w, reverse=True), "權重要由大到小")
         self.assertTrue(all(0 < x < 10 for x in w) and rows[0]["wt"] == 100)
         self.assertTrue(note["asOf"] and note["source"] and note["text"])
-        known = {"市值", "個股-科", "個股-穩"}
+        known = {"市值", "個股"}
         self.assertTrue(all(r["類"] in known and r["區"] in {"美國", "台灣", "全球"} and r["名稱"] for r in rows))
 
     def test_pages_output_and_nav(self):
@@ -171,7 +171,7 @@ class StocksCsv(unittest.TestCase):
     def test_categories(self):
         rows = build.load_rows()
         known = {"主動", "市值", "高息", "主題", "槓桿", "反一", "金融", "動能", "中小", "加密貨幣", "匯率", "債券",
-                 "個股-科", "個股-穩", "報酬指數", "加權指數"}
+                 "個股", "報酬指數", "加權指數"}
         codes = [r["代碼"] for r in rows]
         self.assertEqual(len(codes), len(set(codes)), "代碼重複")
         for r in rows:
