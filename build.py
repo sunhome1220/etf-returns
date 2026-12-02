@@ -113,6 +113,16 @@ def hist_key(row):
     return row["代碼"] + ("|" + row["Yahoo代號"] if row.get("Yahoo代號") else "")
 
 
+def relabel_no_data(rets, est, listed):
+    """「成立」欄（手動填）比資料起點（listed）早：那幾年的「尚未成立」「某年成立」其實是 Yahoo 沒有資料，改標「無資料」。"""
+    if not listed or not (est or "")[:4].isdigit():
+        return rets
+    for y, v in rets.items():
+        if "note" in v and int(est[:4]) <= int(y) < listed.year:
+            rets[y] = {"note": "無資料"}
+    return rets
+
+
 def year_returns(years, end_of, listed, first_val, simple=None):
     """end_of(y) → 該年最後一筆（還原）值或 None；listed 為上市日（期間內上市才有）。
     simple = (close_of, div_of, first_close)：另算股息不再投入的報酬率
@@ -303,35 +313,6 @@ def risk_stats(pts, divs, keys=None):
     return out
 
 
-def backfill_old(code, pts, divs, start):
-    """舊標的（stocks.csv 的「成立」比 Yahoo 最早的資料早，Yahoo 台股 ETF 常只到 2008／2009 年）：
-    只向證交所補缺的那一段（start 到 Yahoo 第一天），接在 Yahoo 資料前面。
-    證交所價格是原始價（沒調整分割），接點用 Yahoo 第一天的收盤與還原價換算，之前的收盤、還原價與除息一起換算。
-    回傳 (pts, divs, 是否有補)。"""
-    d0 = pts[0][0]
-    if (d0 - start).days <= 40:
-        return pts, divs, False
-    try:
-        tp, td = twse_series(code, start, end=d0)
-    except Exception as e:
-        print("%s：補舊資料失敗（證交所讀取失敗 %s）" % (code, e))
-        return pts, divs, False
-    if not tp or tp[-1][0] != d0 or len(tp) < 2:
-        print("%s：證交所沒有 %s 的資料，不補舊資料（取得 %d 筆，%s ～ %s）" % (code, d0, len(tp), tp[0][0] if tp else "-", tp[-1][0] if tp else "-"))
-        try:   # 診斷：接點那個月證交所實際回了什麼
-            j = twse_json("afterTrading/STOCK_DAY", date="%04d%02d01" % (d0.year, d0.month), stockNo=code)
-            print("  證交所 %04d%02d 回應：%s" % (d0.year, d0.month, {k: (v if k != "data" else v[:2]) for k, v in j.items()}))
-        except Exception as e:
-            print("  證交所診斷查詢失敗 %s" % e)
-        return pts, divs, False
-    c_tw = tp[-1][1]
-    kc, ka = pts[0][1] / c_tw, pts[0][2] / c_tw   # 收盤價換算（含分割）、還原價換算
-    head = [(d, c * kc, a * ka) for d, c, a in tp if d < d0]
-    hd = [(d, v * kc) for d, v in td if d < d0]
-    print("%s：Yahoo 最早 %s，向證交所補 %s 起 %d 筆（除息 %d 次）" % (code, d0, head[0][0], len(head), len(hd)))
-    return head + pts, hd + divs, True
-
-
 def analyze(row, years, hist=None):
     hist = {} if hist is None else hist
     key = hist_key(row)
@@ -343,7 +324,7 @@ def analyze(row, years, hist=None):
     # 舊記錄沒有「股息不再投入」報酬率（s）的年度也要重算
     missing = [y for y in years[1:] if str(y) not in done or ("v" in done[str(y)] and "s" not in done[str(y)])]
 
-    # 舊標的（台股代碼，「成立」欄比 Yahoo 資料早）：「尚未成立」等說明年度要試著向證交所補，只試一次（hist 的 bf）
+    # 舊標的（台股代碼，「成立」欄比 Yahoo 資料早）：之前記成「尚未成立」「某年成立」的年度重算一次（hist 的 bf 標記，只算一次）
     est = (row.get("成立") or "")[:4]
     est_y = int(est) if est.isdigit() and re.fullmatch(r"\d{4,6}[A-Z]?", row["代碼"]) and not cached.get("bf") else None
     if est_y:
@@ -419,11 +400,6 @@ def analyze(row, years, hist=None):
                 pts, divs = tp, td
                 out["src"] = "twse"
 
-    backfilled = False
-    if est_y and symbol.endswith(".TW"):
-        est_d = dt.date.fromisoformat(row["成立"]) if len(row["成立"]) == 10 else dt.date(est_y, 1, 1)
-        pts, divs, backfilled = backfill_old(row["代碼"], pts, divs, max(est_d, dt.date.fromtimestamp(p1)))
-
     out["symbol"] = symbol
     out["_market"] = market_time(data["meta"])
     out["_yname"] = data["meta"].get("shortName") or data["meta"].get("longName")
@@ -439,7 +415,7 @@ def analyze(row, years, hist=None):
 
     # 成立日：資料起點晚於查詢範圍起點，視為該日上市（範圍比上次更早時重新判斷）
     first = pts[0][0]
-    if not cached or backfilled or (missing and min(missing) < cached.get("from", 9999)):
+    if not cached or (missing and min(missing) < cached.get("from", 9999)):
         listed = first if first > dt.date(years[-1] - 1, 12, 31) else None
         frm = years[-1]
     else:
@@ -459,13 +435,14 @@ def analyze(row, years, hist=None):
         return sum(v for d, v in divs if d.year == year and pts[0][0] < d <= pts[-1][0])
 
     new = year_returns([years[0]] + missing, last_adj, listed, pts[0][2], (last_close, div_sum, pts[0][1]))
+    relabel_no_data(new, row.get("成立"), listed)
     out["returns"] = {str(y): (new.get(str(y)) or done.get(str(y))) for y in years
                       if new.get(str(y)) or done.get(str(y))}
     # 只記錄已結束、且資料已跨到下一年的年度（避免年底最後一根日K尚未到位）
     settled = {y: v for y, v in new.items() if int(y) < years[0] and pts[-1][0] > dt.date(int(y), 12, 31)}
     hist[key] = {"listed": out["listed"], "from": frm, "returns": {**done, **settled}}
     if est_y or cached.get("bf"):
-        hist[key]["bf"] = True   # 舊標的補資料已試過，之後不再重試
+        hist[key]["bf"] = True
     out["recent"] = recent_returns(pts, divs)
     out["risk"] = risk_stats(pts, divs)
     # 今年已除息：今年除息日已過的每股股息合計（元）
@@ -542,11 +519,11 @@ def roc_date(s):
     return dt.date(y + 1911, m, d)
 
 
-def twse_series(code, start, end=None):
-    """證交所上市個股／ETF 從 start 起（到 end，預設今天）的每日收盤與除息 → (pts, divs)。
+def twse_series(code, start):
+    """證交所上市個股／ETF 從 start 起的每日收盤與除息 → (pts, divs)。
     pts = [(date, 收盤, 還原價)]，還原價依除息自行計算（除息前的價格乘上 1 − 息值 ÷ 前一日收盤）。"""
     closes = {}
-    y, m, today = start.year, start.month, end or dt.date.today()
+    y, m, today = start.year, start.month, dt.date.today()
     while (y, m) <= (today.year, today.month):
         j = twse_json("afterTrading/STOCK_DAY", date="%04d%02d01" % (y, m), stockNo=code)
         fields = j.get("fields") or []
@@ -557,7 +534,7 @@ def twse_series(code, start, end=None):
             except (ValueError, IndexError):
                 pass   # 停牌等沒有收盤價的日子
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-    days = sorted(d for d in closes if start <= d <= today)
+    days = sorted(d for d in closes if d >= start)
     if not days:
         return [], []
 

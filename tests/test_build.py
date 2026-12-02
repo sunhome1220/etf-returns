@@ -124,60 +124,19 @@ class Years(unittest.TestCase):
         self.assertEqual(ys[0] - ys[-1], 19)
 
 
-class Backfill(unittest.TestCase):
-    """舊標的補資料：Yahoo 只到 2009 年的台股 ETF，向證交所補缺的那一段並接在前面"""
-    D = staticmethod(dt.date)
-
-    def setUp(self):
-        self.orig = build.twse_series
-
-    def tearDown(self):
-        build.twse_series = self.orig
-
-    def test_splice_scales_to_yahoo(self):
-        d = self.D
-        pts = [(d(2009, 1, 2), 10.0, 9.0), (d(2009, 1, 5), 10.5, 9.45)]   # Yahoo：已調整過 1 拆 4 的分割
-        divs = [(d(2009, 3, 1), 0.2)]
-        # 證交所原始價（未調整分割，是 Yahoo 的 4 倍）；接點那天證交所還原價 ＝ 收盤
-        build.twse_series = lambda code, start, end=None: (
-            [(d(2008, 12, 30), 38.0, 35.0), (d(2009, 1, 2), 40.0, 40.0)], [(d(2008, 12, 31), 0.8)])
-        out, odivs, ok = build.backfill_old("0050", pts, divs, d(2008, 1, 1))
-        self.assertTrue(ok)
-        self.assertEqual(out[1:], pts)                                           # Yahoo 原資料不動
-        self.assertEqual(out[0][0], d(2008, 12, 30))
-        self.assertAlmostEqual(out[0][1], 38.0 * 0.25)                           # 收盤 ×（10 ÷ 40）
-        self.assertAlmostEqual(out[0][2], 35.0 * 9.0 / 40.0)                     # 還原價 ×（9 ÷ 40）
-        self.assertEqual(odivs[0], (d(2008, 12, 31), 0.8 * 0.25))               # 除息一起換算，放在 Yahoo 除息前面
-        self.assertEqual(odivs[1:], divs)
-
-    def test_skips_when_no_gap_or_no_match(self):
-        d = self.D
-        pts = [(d(2009, 1, 2), 10.0, 9.0), (d(2009, 1, 5), 10.5, 9.45)]
-        build.twse_series = lambda *a, **k: self.fail("缺口不到 40 天不該去抓")
-        self.assertFalse(build.backfill_old("0050", pts, [], d(2008, 12, 1))[2])
-        build.twse_series = lambda code, start, end=None: ([(d(2008, 12, 30), 38.0, 38.0), (d(2009, 1, 1), 40.0, 40.0)], [])
-        self.assertFalse(build.backfill_old("0050", pts, [], d(2008, 1, 1))[2])   # 證交所最後一天對不上接點
-        def boom(*a, **k): raise OSError("down")
-        build.twse_series = boom
-        self.assertFalse(build.backfill_old("0050", pts, [], d(2008, 1, 1))[2])   # 讀取失敗：維持原樣
-
-    def test_twse_series_stops_at_end(self):
-        d = self.D
-        calls = []
-        def fake(path, **qs):
-            calls.append((path, qs.get("date") or qs.get("endDate")))
-            if path.endswith("STOCK_DAY"):
-                ym = qs["date"][:6]
-                return {"fields": ["日期", "收盤價"], "data": [["%d/%s/10" % (int(ym[:4]) - 1911, ym[4:]), "10.0"]]}
-            return {"fields": [], "data": []}
-        orig = build.twse_json
-        build.twse_json = fake
-        try:
-            pts, _ = build.twse_series("0050", d(2008, 11, 1), end=d(2009, 1, 10))
-        finally:
-            build.twse_json = orig
-        self.assertEqual([p[0] for p in pts], [d(2008, 11, 10), d(2008, 12, 10), d(2009, 1, 10)])
-        self.assertEqual([c for c in calls if c[0].endswith("STOCK_DAY")][-1][1], "20090101")   # 最後一個月是 end 那個月
+class NoData(unittest.TestCase):
+    def test_relabel_when_founded_before_data(self):
+        d = dt.date
+        rets = {"2008": {"note": "2009年成立"}, "2007": {"note": "尚未成立"}, "2006": {"note": "尚未成立"}, "2010": {"v": 1.0}}
+        # 0050：成立 2003，Yahoo 資料從 2009-01-02 起 → 2007、2008 是「無資料」（2003 年以前才是真的尚未成立）
+        out = build.relabel_no_data(dict(rets), "2003", d(2009, 1, 2))
+        self.assertEqual(out["2008"], {"note": "無資料"})
+        self.assertEqual(out["2007"], {"note": "無資料"})
+        self.assertEqual(out["2010"], {"v": 1.0})
+        # 沒填成立欄、或成立年比資料起點晚：維持原樣
+        self.assertEqual(build.relabel_no_data(dict(rets), "", d(2009, 1, 2)), rets)
+        self.assertEqual(build.relabel_no_data(dict(rets), None, d(2009, 1, 2)), rets)
+        self.assertEqual(build.relabel_no_data(dict(rets), "2009", d(2009, 1, 2)), rets)
 
 
 class Pages(unittest.TestCase):
