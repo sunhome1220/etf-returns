@@ -12,6 +12,32 @@ const TableImage = (() => {
       .map(n => n.textContent + (n.classList?.contains('code') ? ' ' : '')).join('').trim()];
   };
 
+  // 文字折行（說明、副標題、頁尾用）：依標點斷行（逗號、句號、分號、頓號、全形空格、「・」「＝」之後；冒號不斷，避免「算法：」單獨一行），不在詞中間硬切；
+  // 避頭尾（逗號句號、右括號不放行首，左括號不放行尾）；「\n」另起一段；單一片段比整行還寬時才逐字切。measure(字串) → 寬度
+  const CLOSE = '，。；：、！？）」』,.;:!?)”', OPEN = '（「『(“', BRK = '，。；、！？）」』　・＝';   // 只在中文標點、全形空格、「・」之後斷行；英文空格不斷（日期時間、算式不拆開）
+  function wrapText(text, width, measure) {
+    const out = [], trim = s => s.replace(/[　 ・]+$/, '');   // 行尾的空格與分隔用的「・」不顯示
+    for (const para of String(text).split('\n')) {
+      const cs = [...para], tokens = []; let cur = '';
+      cs.forEach((ch, i) => { cur += ch; if (BRK.includes(ch) && !CLOSE.includes(cs[i + 1] || '')) { tokens.push(cur); cur = ''; } });
+      if (cur) tokens.push(cur);
+      let line = '';
+      for (let tk of tokens) {
+        if (measure(line + tk) <= width) { line += tk; continue; }
+        if (line) { out.push(trim(line)); line = ''; }
+        while (measure(tk) > width) {   // 這一段本身就比整行寬：逐字切，仍避頭尾
+          const a = [...tk]; let n = 1;
+          while (n < a.length && measure(a.slice(0, n + 1).join('')) <= width) n++;
+          while (n > 1 && (CLOSE.includes(a[n]) || OPEN.includes(a[n - 1]))) n--;
+          out.push(a.slice(0, n).join('')); tk = a.slice(n).join('');
+        }
+        line = tk;
+      }
+      if (line) out.push(trim(line));
+    }
+    return out;
+  }
+
   // opt：table、title（主標題）、sub（副標題）、note（表格下方說明，12px）、foot（頁尾小字，8px）、
   //      filename、sortDir（-1 由高到低 / 1 由低到高）、skipCols（左邊不畫的欄數，如勾選欄）
   async function exportTable(opt) {
@@ -33,13 +59,12 @@ const TableImage = (() => {
       const src = /^https?:/.test(location.href) ? location.href.split('#')[0] : '';
       const cv = document.createElement('canvas'), g = cv.getContext('2d');
       const MARK = 120;   // 右下角圖示＋「股市小樹苗」佔的寬度，下方文字不要壓到
-      const wrap = (text, f) => {
-        g.font = f; const out = []; let line = '';
-        for (const ch of text) { if (g.measureText(line + ch).width > W - MARK && line) { out.push(line); line = ch; } else line += ch; }
-        if (line) out.push(line); return out;
-      };
+      const wrap = (text, f, width = W - MARK) => { g.font = f; return wrapText(text, width, s => g.measureText(s).width); };
       const noteLines = note ? wrap(note, '12px ' + fam) : [], footLines = foot ? wrap(foot, '8px ' + fam) : [];
-      const BAR = 62, top = BAR + 14, ICON = 30;
+      // 副標題太長就折成多行（最多 3 行），標題列跟著加高，不再用 … 截斷
+      let subLines = sub ? wrap(sub, '12px ' + fam, W) : [];
+      if (subLines.length > 3) subLines = [...subLines.slice(0, 2), subLines.slice(2).join('')];
+      const BAR = 62 + Math.max(0, subLines.length - 1) * 17, top = BAR + 14, ICON = 30;
       const textH = 10 + noteLines.length * 17 + 4 + footLines.length * 11 + (src ? 11 : 0);
       const H = top + TB + Math.max(textH, ICON + 14) + PAD, CW = W + PAD * 2;
       cv.width = CW * SC; cv.height = H * SC;
@@ -48,9 +73,7 @@ const TableImage = (() => {
       g.fillStyle = '#2c7a3f'; g.fillRect(0, 0, CW, BAR);   // 標題列
       g.fillStyle = '#fff'; g.font = 'bold 20px ' + fam; g.fillText(title, PAD, 23);
       g.font = '12px ' + fam; g.fillStyle = 'rgba(255,255,255,.88)';
-      let st = sub;   // 副標題太長以 … 結尾
-      while (st.length > 1 && g.measureText(st).width > CW - PAD * 2) st = st.slice(0, -2) + '…';
-      g.fillText(st, PAD, 46);
+      subLines.forEach((s, i) => g.fillText(s, PAD, 46 + i * 17));
       const cells = [...head.cells, ...[...table.tBodies[0].rows].flatMap(tr => [...tr.cells])].filter(c => c.cellIndex >= skipCols);
       for (const c of cells) {
         const r = c.getBoundingClientRect(), cs = getComputedStyle(c);
@@ -141,5 +164,5 @@ const TableImage = (() => {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
-  return {exportTable};
+  return {exportTable, wrapText};
 })();

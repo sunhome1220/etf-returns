@@ -160,14 +160,14 @@ async function exportImage() {
   // 副標題：期間、算法、排序、資料日期與篩選條件；表格下方：目前算法說明
   const sc = sortCol();
   const sortTxt = `依「${sc.label.replace(/<br>/g, '')}」${sc.num ? (S.sortDir < 0 ? '由高到低' : '由低到高') : (S.sortDir < 0 ? 'Z→A' : 'A→Z')}排序`;
-  const sub = [S.view === 'recent' ? '近期報酬率' : `各年度報酬率（${S.yFrom === S.yTo ? S.yFrom : S.yFrom + '–' + S.yTo}）`,
+  const sub = [S.view === 'recent' ? '近期報酬率' : `各年度報酬率（${S.yFrom === S.yTo ? S.yFrom : S.yFrom + '～' + S.yTo}）`,
     methodName(), sortTxt, `資料日期 ${DATA.updated.slice(0, 10)}`, filterDesc()].filter(Boolean).join('・');
   const how = S.calc === 'simple'
     ? '算法：股息不再投入＝（該年最後收盤價＋當年除息合計−前一年最後收盤價）÷ 前一年最後收盤價；股息領了不再買回，以除息日歸年。'
     : '算法：股息再投入＝該年最後還原收盤價 ÷ 前一年最後還原收盤價 − 1；假設股息於除息日以當日價格買回（同報酬指數，實際入帳會晚數週）。';
   await TableImage.exportTable({
     table:document.getElementById('t'), skipCols:1, sortDir:S.sortDir, title:PAGE.exportTitle, sub,
-    note:how + (S.view === 'recent'
+    note:how + '\n' + (S.view === 'recent'
       ? '近期：以最新收盤日往回推 7 天、1／3／6／12／36／60 個月，起點取該日或之前最後一個交易日收盤；年化＝(1＋累積)^(1/年數)−1。'
       : '今年為年初至今；斜體＝上市當年，從上市首日收盤起算。'),
     foot:document.querySelector('#t tfoot td').textContent.replace(genText(), '').trim() + '　' + genText(),
