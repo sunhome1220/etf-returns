@@ -1,6 +1,9 @@
 // 各頁共用：手機 App（加入主畫面）、更新內容通知。
 // 新增功能時，在 CHANGELOG 最前面加一筆（id 遞增）；使用者下次打開會看到上次之後的更新內容。
 const CHANGELOG = [
+  {id:79, date:'2026-12-02', items:[
+    '預設清單加入費半：費城半導體指數 SOX（價格指數）與 SOXX iShares半導體 ETF，可與 00830 國泰費城半導體對照',
+  ]},
   {id:78, date:'2026-12-02', items:[
     '英文開頭的名稱（Vanguard、ProShares、Invesco、iShares）統一兩行顯示：英文（略小）在上、中文品名在下（匯出圖片同步）',
   ]},
