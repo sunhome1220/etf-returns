@@ -82,7 +82,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const near20 = (k, n) => Math.abs(k - n * 0.2) <= Math.max(2, n * 0.04), atMost20 = (k, n) => k <= n * 0.2 + Math.max(2, n * 0.04);
     // 紅漲綠跌：整個表格裡，墨綠（rk-dn）只會出現在負值、粗體紅（rk-up）只會出現在正值
     const signOk = () => page.$$eval('#t tbody td', tds => tds.every(td => !/\brk-dn\b/.test(td.className) || parseFloat(td.textContent) <= 0) && tds.every(td => !/\brk-up\b/.test(td.className) || parseFloat(td.textContent) >= 0));
-    for (const [name, upOk, dnOk] of [['2026', 1, 1], ['2025', 1, 1], ['近一年最大回撤', 0, 1], ['近三年最大回撤', 0, 1], ['距52週高點', 0, 1], ['距52週低點', 1, 0]]) {
+    for (const [name, upOk, dnOk] of [['2026', 1, 1], ['2025', 1, 1], ['近一年最大回撤', 0, 1], ['近三年最大回撤', 0, 1], ['距52週高點', 0, 1], ['距52週低點', 1, 0], ['最後交易日漲跌', 1, 1]]) {
       const r = await rankCol(name);
       const ok = r && (upOk ? r.up >= 1 && atMost20(r.up, r.n) : r.up === 0) && (dnOk ? r.dn >= 1 && atMost20(r.dn, r.n) : r.dn === 0)
         && (!r.up || r.upMin >= 0) && (!r.dn || r.dnMax <= 0)   // 顯示是四捨五入的（-0.02 顯示成 -0.0%），所以用 >= / <=
@@ -121,6 +121,23 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       }
       check(ok, `優、劣的前三名加由深到淺的底色「${name}」：${JSON.stringify(r.res.map(x => [x.n, x.vals]))}`);
     }
+    // 單日漲跌也有前三名底色（顯示只有一位小數，同值很多，所以直接用原始值驗證 rankClass 的前三名）
+    const chgRank = await page.evaluate(() => {
+      const col = colByKey.chg, vals = BASE.map(r => r.chg).filter(x => x != null), d = [...new Set(vals)].sort((a, b) => a - b);
+      const top = d.slice(-3).reverse(), bot = d.slice(0, 3);
+      let ok = true, nUp = 0, nDn = 0;
+      for (const r of BASE) {
+        if (r.chg == null) continue;
+        const cls = rankClass(col, col.get(r));
+        for (let i = 0; i < 3; i++) {
+          if ((r.chg === top[i] && r.chg > 0) !== cls.includes('rk-up rk-' + (i + 1))) ok = false;
+          if ((r.chg === bot[i] && r.chg < 0) !== cls.includes('rk-dn rk-' + (i + 1))) ok = false;
+        }
+        if (cls.includes('rk-up')) nUp++; if (cls.includes('rk-dn')) nDn++;
+      }
+      return {ok, nUp, nDn, top, bot};
+    });
+    check(chgRank.ok && chgRank.nUp >= 1 && chgRank.nDn >= 1, `單日漲跌的前三名底色：最高 ${chgRank.top.map(x => x.toFixed(2))}／最低 ${chgRank.bot.map(x => x.toFixed(2))}`);
     await page.selectOption('#view', 'recent'); await page.waitForTimeout(300);
     for (const name of ['近一年', '近三月']) {
       const r = await rankCol(name);

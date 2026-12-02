@@ -141,7 +141,7 @@ function cell(c, r) {
     case 'nav': return `<td class="r"${r.nav ? ` title="${r.nav.d ? `${r.nav.d.replace(/(\d{4})(\d\d)(\d\d)/, '$1/$2/$3')} ${r.nav.t} ` : ''}預估淨值${r.nav.prev ? `；前一營業日淨值 ${fmtNum(r.nav.prev)}` : ''}"` : ''}>${r.nav ? v.text : ''}</td>`;
     case 'prem': return v.sort == null ? '<td></td>' : `<td class="r ${v.sort < 0 ? 'neg' : 'pos'}" title="正＝溢價（市價高於淨值），負＝折價">${v.text}</td>`;
     case 'price': return r._est ? `<td class="r" title="依加權指數即時漲跌估算">≈${v.text}</td>` : `<td class="r">${r.error ? '' : v.text}</td>`;
-    case 'chg': return `<td class="r ${r.chg < 0 ? 'neg' : 'pos'}">${r.chg == null ? '' : v.text}</td>`;
+    case 'chg': return `<td class="r ${rankClass(c, v) || (r.chg < 0 ? 'neg' : 'pos')}">${r.chg == null ? '' : v.text}</td>`;   // 單日漲跌也依排名上色
   }
   if (v.sort == null) return `<td class="r yr note">${v.text === '(空白)' ? '' : v.text}</td>`;
   const cl = rankClass(c, v) || (v.sort < 0 ? 'neg' : v.sort < 10 ? 'lowpos' : 'pos');   // 排名最前／最後的 1/5 用排名顏色，其餘依正負
@@ -162,7 +162,7 @@ function quintileCuts(c) {
   return cutCache[c.k];
 }
 // 哪些欄位的哪一端要標顏色：報酬率欄兩端都標（最高 1/5 粗體紅、最低 1/5 墨綠）；回撤、距 52 週高點只標最差的一端（墨綠）；距 52 週低點只標漲最多的一端（粗體紅）
-const rankRule = c => c.year || c.period || c.ytot ? {up:1, dn:1} : c.k === 'lo52' ? {up:1} : ['hi52', 'mdd1', 'mdd3'].includes(c.k) ? {dn:1} : null;
+const rankRule = c => c.year || c.period || c.ytot || c.k === 'chg' ? {up:1, dn:1} : c.k === 'lo52' ? {up:1} : ['hi52', 'mdd1', 'mdd3'].includes(c.k) ? {dn:1} : null;
 const rkN = (list, x) => { const i = list.indexOf(x); return i >= 0 ? ' rk-' + (i + 1) : ''; };   // rk-1／2／3：該端的第一、二、三名，再加由深到淺的底色
 function rankClass(c, v) {
   const rule = v.sort == null || S.rank === 'off' ? null : rankRule(c);
