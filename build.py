@@ -317,7 +317,12 @@ def backfill_old(code, pts, divs, start):
         print("%s：補舊資料失敗（證交所讀取失敗 %s）" % (code, e))
         return pts, divs, False
     if not tp or tp[-1][0] != d0 or len(tp) < 2:
-        print("%s：證交所沒有 %s 的資料，不補舊資料" % (code, d0))
+        print("%s：證交所沒有 %s 的資料，不補舊資料（取得 %d 筆，%s ～ %s）" % (code, d0, len(tp), tp[0][0] if tp else "-", tp[-1][0] if tp else "-"))
+        try:   # 診斷：接點那個月證交所實際回了什麼
+            j = twse_json("afterTrading/STOCK_DAY", date="%04d%02d01" % (d0.year, d0.month), stockNo=code)
+            print("  證交所 %04d%02d 回應：%s" % (d0.year, d0.month, {k: (v if k != "data" else v[:2]) for k, v in j.items()}))
+        except Exception as e:
+            print("  證交所診斷查詢失敗 %s" % e)
         return pts, divs, False
     c_tw = tp[-1][1]
     kc, ka = pts[0][1] / c_tw, pts[0][2] / c_tw   # 收盤價換算（含分割）、還原價換算
