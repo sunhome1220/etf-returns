@@ -65,6 +65,30 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const after = await volInfo();
     check(after.length >= 1 && after.every(r => r.code !== hiRows[0].code || r.cls.includes('vol-hi')), '搜尋篩選後，波動度的顏色門檻不變');
     await page.fill('#q', ''); await page.waitForTimeout(200);
+    // 排名上色：各欄最高 1/5 粗體紅（rk-up）、最低 1/5 墨綠（rk-dn）；回撤、距高點只標最差，距低點只標最高
+    const rankCol = name => page.$$eval('#t tbody tr', (trs, name) => {
+      const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf(name);
+      if (ci < 0) return null;
+      const cells = trs.map(tr => tr.cells[ci]).filter(td => /%$/.test(td.textContent));
+      const pick = k => cells.filter(td => td.className.includes(k));
+      const num = td => parseFloat(td.textContent), c = x => x.length ? getComputedStyle(x[0]).color + '|' + getComputedStyle(x[0]).fontWeight : '';
+      const up = pick('rk-up'), dn = pick('rk-dn');
+      return {n: cells.length, up: up.length, dn: dn.length, upMin: up.length ? Math.min(...up.map(num)) : null, dnMax: dn.length ? Math.max(...dn.map(num)) : null,
+        all: cells.map(num), upC: c(up), dnC: c(dn)};
+    }, name);
+    const near20 = (k, n) => Math.abs(k - n * 0.2) <= Math.max(2, n * 0.04);
+    for (const [name, upOk, dnOk] of [['2026', 1, 1], ['2025', 1, 1], ['近一年最大回撤', 0, 1], ['近三年最大回撤', 0, 1], ['距52週高點', 0, 1], ['距52週低點', 1, 0]]) {
+      const r = await rankCol(name);
+      const ok = r && (upOk ? near20(r.up, r.n) : r.up === 0) && (dnOk ? near20(r.dn, r.n) : r.dn === 0)
+        && (!r.up || !r.dn || r.upMin >= r.dnMax) && (!r.up || r.upC === 'rgb(213, 0, 0)|700') && (!r.dn || r.dnC === 'rgb(5, 70, 28)|600');
+      check(ok, `排名上色「${name}」：紅 ${r && r.up}／墨綠 ${r && r.dn}／${r && r.n} 檔`);
+    }
+    await page.selectOption('#view', 'recent'); await page.waitForTimeout(300);
+    for (const name of ['近一年', '近三月']) {
+      const r = await rankCol(name);
+      check(r && near20(r.up, r.n) && near20(r.dn, r.n), `近期排名上色「${name}」：紅 ${r && r.up}／墨綠 ${r && r.dn}／${r && r.n} 檔`);
+    }
+    await page.selectOption('#view', 'year'); await page.waitForTimeout(300);
     check(chips.length === nGlobal && chips.every(t => t === '全球') && jp === 4, `區域只有「全球」用標籤樣式（${chips.length} 檔），日本只有文字顏色（${jp} 檔）`);
     // 年度範圍：起點／終點兩個下拉選單（預設近 3 年；終點可早於今年；起點晚於終點時自動拉齊）
     const yrCols = () => page.$$eval('#t thead tr.cols th', a => a.map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(h => /^\d{4}$/.test(h)));
