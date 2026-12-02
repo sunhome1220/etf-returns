@@ -1,7 +1,7 @@
 """讀取 stocks.csv，從 Yahoo Finance / 證交所抓資料，計算各年度含息報酬率，輸出 returns.html。
 已結束年度的報酬率記在 history.json，之後只重算今年。
 
-用法:  python build.py            (預設抓今年 + 前 9 年，網頁可拉選 1~10 年)
+用法:  python build.py            (預設抓今年 + 前 19 年，網頁用「起點／終點」兩個選單選要看哪幾年)
        python build.py --years 8
        python build.py --full      (忽略 history.json，全部重算)
 """
@@ -630,7 +630,7 @@ def analyze_twse(row, years, hist, key, cached, missing):
     return out
 
 
-DEFAULT_YEARS = 10
+DEFAULT_YEARS = 20
 CSV_PATH = os.path.join(HERE, "stocks.csv")
 CSV_FIELDS = ["區", "類", "代碼", "名稱", "除息", "Yahoo代號", "成立"]
 MARKET_ORDER = ["台股", "美股", "英股", "外匯", "加密貨幣"]

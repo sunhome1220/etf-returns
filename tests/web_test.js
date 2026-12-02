@@ -47,6 +47,27 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     check(tot.ti > 0 && tot.checked > 50 && tot.bad === 0, `勾選期間總報酬：欄位出現，${tot.checked} 檔數值＝各年度連乘（${tot.nYears} 個年度）`);
     await page.uncheck('#optTot');
+    // 年度範圍：起點／終點兩個下拉選單（預設近 3 年；終點可早於今年；起點晚於終點時自動拉齊）
+    const yrCols = () => page.$$eval('#t thead tr.cols th', a => a.map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(h => /^\d{4}$/.test(h)));
+    const ys = await page.evaluate(() => DATA.years);
+    check((await yrCols()).join() === ys.slice(0, 3).join(), `年度範圍預設近 3 年：${(await yrCols()).join('、')}`);
+    await page.selectOption('#yTo', String(ys[2])); await page.selectOption('#yFrom', String(ys[5]));
+    check((await yrCols()).join() === ys.slice(2, 6).join(), `年度範圍可選任一段：${ys[5]}～${ys[2]}（${(await yrCols()).join('、')}）`);
+    await page.selectOption('#yFrom', String(ys[0]));   // 起點晚於終點 → 終點跟著拉齊
+    check((await page.$eval('#yTo', e => e.value)) === String(ys[0]) && (await yrCols()).join() === String(ys[0]), '起點晚於終點時，終點自動拉齊');
+    await page.selectOption('#yTo', String(ys[3]));      // 終點早於起點 → 起點跟著拉齊
+    check((await page.$eval('#yFrom', e => e.value)) === String(ys[3]) && (await yrCols()).join() === String(ys[3]), '終點早於起點時，起點自動拉齊');
+    await page.selectOption('#yTo', String(ys[0])); await page.selectOption('#yFrom', String(ys[2]));   // 還原預設，後面的測試沿用
+    {   // 舊版狀態 S.span（近 N 年）轉成起點／終點
+      const old = await browser.newContext({viewport:{width:1400, height:900}, serviceWorkers:'block'});
+      await old.route(/\/(chart|mis|twname)\/|\/etfnav/, r => r.fulfill({status:500, body:'offline'}));
+      await old.addInitScript(() => { try { if (!localStorage.getItem('etf-state')) localStorage.setItem('etf-state', JSON.stringify({span:5})); } catch (e) {} });
+      const op = await old.newPage(); await op.goto(BASE + 'returns.html');
+      await op.waitForFunction(() => typeof LIVE !== 'undefined' && LIVE.state !== 'loading', null, {timeout:20000});
+      const got = await op.evaluate(() => [S.yFrom, S.yTo, 'span' in S]);
+      check(got[0] === ys[4] && got[1] === ys[0] && !got[2], `舊版「近 5 年」轉成 ${got[0]}～${got[1]}`);
+      await old.close();
+    }
     const nmHtml = await page.$$eval('#t .nm', a => a.map(e => e.innerHTML));
     check(nmHtml.some(h => h.includes('<br>')) && nmHtml.filter(h => h.includes('<br>')).every(h => /(<\/span>|[A-Za-z0-9)）%])<br>[一-鿿0-9]/.test(h)), '名稱太長折行時，換行放在英文與中文之間（不用 … 截斷）');
     // 顯示發行商：預設不勾（只顯示品名，title 為全名）；勾選後英文在上（略小）、手機分兩行、電腦同一行
