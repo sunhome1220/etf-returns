@@ -52,6 +52,19 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const jp = await page.$$eval('#t tbody td.r-日本', a => a.length);
     const regionColors = await page.evaluate(() => Object.fromEntries(['美國', '日本', '韓國', '陸港', '歐洲', '印度'].map(k => { const td = document.querySelector('#t tbody td.r-' + k); return [k, td ? getComputedStyle(td).color : null]; })));
     check(Object.values(regionColors).every(Boolean) && new Set(Object.values(regionColors)).size === 6, `區域文字色：美國、日本、韓國、陸港、歐洲、印度各不相同（${Object.entries(regionColors).map(([k, v]) => k + v.replace('rgb', '')).join('、')}）`);
+    // 年化波動度：整份清單最高 1/5 紅（粗體）、最低 1/5 綠，篩選後門檻不變
+    const volInfo = () => page.$$eval('#t tbody tr', trs => {
+      const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), vi = hs.indexOf('年化波動度');
+      return trs.map(tr => { const td = tr.cells[vi], x = parseFloat(td.textContent); return {v: /%$/.test(td.textContent) ? x : null, cls: td.className, color: getComputedStyle(td).color, w: getComputedStyle(td).fontWeight, code: tr.cells[hs.indexOf('代碼')].textContent}; });
+    });
+    const vol = await volInfo(), withV = vol.filter(r => r.v != null), hiRows = vol.filter(r => r.cls.includes('vol-hi')), loRows = vol.filter(r => r.cls.includes('vol-lo'));
+    const share = n => Math.abs(n - withV.length * 0.2) <= 2;
+    check(share(hiRows.length) && share(loRows.length) && Math.min(...hiRows.map(r => r.v)) >= Math.max(...loRows.map(r => r.v)), `波動度最高 1/5 紅（${hiRows.length} 檔）、最低 1/5 綠（${loRows.length} 檔），共 ${withV.length} 檔有數值`);
+    check(hiRows.every(r => r.color === 'rgb(229, 57, 53)' && +r.w >= 600) && loRows.every(r => r.color === 'rgb(46, 158, 91)'), '波動度紅色粗體、綠色的顏色正確');
+    await page.fill('#q', hiRows[0].code); await page.waitForTimeout(200);
+    const after = await volInfo();
+    check(after.length >= 1 && after.every(r => r.code !== hiRows[0].code || r.cls.includes('vol-hi')), '搜尋篩選後，波動度的顏色門檻不變');
+    await page.fill('#q', ''); await page.waitForTimeout(200);
     check(chips.length === nGlobal && chips.every(t => t === '全球') && jp === 4, `區域只有「全球」用標籤樣式（${chips.length} 檔），日本只有文字顏色（${jp} 檔）`);
     // 年度範圍：起點／終點兩個下拉選單（預設近 3 年；終點可早於今年；起點晚於終點時自動拉齊）
     const yrCols = () => page.$$eval('#t thead tr.cols th', a => a.map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(h => /^\d{4}$/.test(h)));

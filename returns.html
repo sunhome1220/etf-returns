@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ETF報酬率">
 <title>各年度含息報酬率</title>
-<link rel="stylesheet" href="returns.css?v=6ee42956">
+<link rel="stylesheet" href="returns.css?v=531738fe">
 </head>
 <body>
 <h1><a href="./" class="home" title="回首頁">投資工具</a> › 各年度含息報酬率
@@ -93,7 +93,7 @@
     <li><b>距 52 週高點</b>：現在比近一年最高點低了多少。再投入＝最新還原價 ÷ 近一年最高還原價 − 1；不再投入＝從近一年任一天起算（最新價＋之後的除息合計）÷ 那天收盤價 − 1 的最低值。0% 表示就在高點。</li>
     <li><b>距 52 週低點</b>：現在比近一年最低點高了多少（算法同上，取漲幅最大的值）。0% 表示就在低點；數字越大代表已經從低點反彈越多。</li>
     <li><b>最大回撤</b>：近一年／近三年內，從某個高點跌到之後某個低點的最大跌幅（算法同上），代表期間內最慘時會被套多深。</li>
-    <li><b>年化波動度</b>：近一年每日報酬率（含息）的標準差 × √252，數字越大漲跌越劇烈。大盤型約 15～20%，槓桿型約兩倍。</li>
+    <li><b>年化波動度</b>：近一年每日報酬率（含息）的標準差 × √252，數字越大漲跌越劇烈。大盤型約 15～20%，槓桿型約兩倍。預設清單中波動度最高的 1/5 標紅色粗體（波動大）、最低的 1/5 標綠色（波動小），以整份清單計算，不受篩選影響。</li>
   </ul>
     </div>
   </details>
@@ -130,11 +130,11 @@ const PROXY = "https://etf.sunhome1220.workers.dev";
 <script src="market.js?v=5d00b433"></script>
 <script src="export.js?v=6a432dc9"></script>
 <script src="returns-state.js?v=927190d0"></script>
-<script src="returns-table.js?v=6c1fa71d"></script>
+<script src="returns-table.js?v=49bbfaa5"></script>
 <script src="returns-ui.js?v=535f04b7"></script>
 <script src="returns-calc.js?v=3d687adc"></script>
 <script src="returns-live.js?v=de4350b2"></script>
 <script src="returns.js?v=f7729b3f"></script>
-<script src="app.js?v=877db9c1"></script>
+<script src="app.js?v=e3249303"></script>
 </body>
 </html>
