@@ -88,6 +88,9 @@ td.tsm { font-size:.86em; }   /* 類別文字超過兩個字（多類別或較�
 .r-美國 { color:#1f4fbf; font-weight:600; } .r-日本 { color:#1a2d6e; font-weight:600; } .r-韓國 { color:#cd2e3a; font-weight:600; } .r-陸港 { color:#de2910; font-weight:600; } .r-歐洲 { color:#b8860b; font-weight:600; } .r-印度 { color:#e8730c; font-weight:600; }
 /* 區域文字色：美國＝藍、日本＝勝色（足球代表隊的深靛藍）、韓國＝韓國國旗的紅、陸港＝中國國旗的紅（比韓國偏橘）、歐洲＝歐盟旗星星的金黃、印度＝國旗的藏紅花橙；全球是淡藍圓角標籤（.chip），其餘區域一般黑字 */
 .rk-up { color:#d50000; font-weight:700; } .rk-dn { color:#05461c; font-weight:600; }   /* 排名上色：各欄最高 1/5＝粗體紅、最低 1/5＝墨綠（取代原本的粉紅／綠） */
+/* 優、劣的第一名（各欄最高／最低的那一格，rk-1）：再加淡底色——紅端淡紅、綠端淡綠；斑馬紋的偶數列也要蓋過，勾選（黃）仍優先 */
+tbody tr td.rk-up.rk-1, tbody tr:nth-child(even) td.rk-up.rk-1, tbody tr td.vol-hi.rk-1, tbody tr:nth-child(even) td.vol-hi.rk-1 { background-color:#ffd6d6; }
+tbody tr td.rk-dn.rk-1, tbody tr:nth-child(even) td.rk-dn.rk-1, tbody tr td.vol-lo.rk-1, tbody tr:nth-child(even) td.vol-lo.rk-1 { background-color:#cfe8d5; }
 .vol-hi { color:#e53935; font-weight:600; } .vol-lo { color:#2e9e5b; }   /* 年化波動度：最高 1/5＝紅燈的紅（粗體）、最低 1/5＝平穩的綠 */
 .chip { display:inline-block; padding:0 12px; border:1px solid #8fb8e3; border-radius:11px; background:#e6f1fc; color:#25578f; line-height:1.35; }   /* 區域「全球」：淡藍圓角標籤（地球），其他區域只用文字顏色 */
 .m-美股 { color:#1f4fbf; font-weight:600; } .m-英股 { color:#c0392b; font-weight:600; }   /* 掛牌市場：台股維持一般顏色 */
