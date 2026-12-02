@@ -1,7 +1,7 @@
 """讀取 stocks.csv，從 Yahoo Finance / 證交所抓資料，計算各年度含息報酬率，輸出 returns.html。
 已結束年度的報酬率記在 history.json，之後只重算今年。
 
-用法:  python build.py            (預設抓今年 + 前 19 年，網頁用「起點／終點」兩個選單選要看哪幾年)
+用法:  python build.py            (預設抓 2010 年到今年，網頁用「起點／終點」兩個選單選要看哪幾年)
        python build.py --years 8
        python build.py --full      (忽略 history.json，全部重算)
 """
@@ -423,7 +423,8 @@ def analyze(row, years, hist=None):
                       if new.get(str(y)) or done.get(str(y))}
     # 只記錄已結束、且資料已跨到下一年的年度（避免年底最後一根日K尚未到位）
     settled = {y: v for y, v in new.items() if int(y) < years[0] and pts[-1][0] > dt.date(int(y), 12, 31)}
-    hist[key] = {"listed": out["listed"], "from": frm, "returns": {**done, **settled}}
+    hist[key] = {"listed": out["listed"], "from": frm,
+                 "returns": {y: v for y, v in {**done, **settled}.items() if int(y) >= years[-1]}}   # 資料起點以前的年度不留
     out["recent"] = recent_returns(pts, divs)
     out["risk"] = risk_stats(pts, divs)
     # 今年已除息：今年除息日已過的每股股息合計（元）
@@ -630,7 +631,8 @@ def analyze_twse(row, years, hist, key, cached, missing):
     return out
 
 
-DEFAULT_YEARS = 20
+FIRST_YEAR = 2010   # 資料起點：Yahoo 台股 ETF 歷史多半從 2008／2009 年起，證交所逐日資料只提供到 2010 年，更早的補不到
+DEFAULT_YEARS = dt.date.today().year - FIRST_YEAR + 1   # 2010 年到今年
 CSV_PATH = os.path.join(HERE, "stocks.csv")
 CSV_FIELDS = ["區", "類", "代碼", "名稱", "除息", "Yahoo代號", "成立"]
 MARKET_ORDER = ["台股", "美股", "英股", "外匯", "加密貨幣"]
@@ -859,7 +861,7 @@ def read_page_data(page):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--years", type=int, default=DEFAULT_YEARS, help="抓取年數(含今年)")
+    ap.add_argument("--years", type=int, default=DEFAULT_YEARS, help="抓取年數(含今年)，預設從 2010 年起")
     ap.add_argument("--csv", default=CSV_PATH, help="報酬率頁的清單")
     ap.add_argument("--full", action="store_true", help="忽略 history.json，全部重算")
     ap.add_argument("--html-only", action="store_true", help="不抓資料，只用各頁現有的資料重新產生頁面（改了 template.html 或 js／css 後執行）")

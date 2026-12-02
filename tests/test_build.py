@@ -124,6 +124,16 @@ class Years(unittest.TestCase):
         self.assertEqual(ys[0] - ys[-1], 19)
 
 
+class Years(unittest.TestCase):
+    def test_default_years_start_2010(self):
+        ys = build.get_years()
+        self.assertEqual(ys[-1], 2010)
+        self.assertEqual(ys[0], dt.date.today().year)
+        self.assertEqual(ys, sorted(ys, reverse=True))
+        self.assertEqual(len(ys), ys[0] - 2010 + 1)
+        self.assertEqual(len(build.get_years(5)), 5)
+
+
 class Pages(unittest.TestCase):
     def test_vt_top10_list(self):
         page = next(p for p in build.PAGES if p["out"] == "vt.html")
