@@ -47,9 +47,10 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     check(tot.ti > 0 && tot.checked > 50 && tot.bad === 0, `勾選期間總報酬：欄位出現，${tot.checked} 檔數值＝各年度連乘（${tot.nYears} 個年度）`);
     await page.uncheck('#optTot');
-    const chips = await page.$$eval('#t tbody td .chip', a => a.map(e => [e.textContent, e.className]));
-    const nChip = await page.evaluate(() => DATA.rows.filter(r => r.區 === '全球' || r.區 === '日本').length);
-    check(chips.length === nChip && chips.every(([t, c]) => c === 'chip chip-' + t), `區域「全球」「日本」用標籤樣式（${chips.length} 檔）`);
+    const chips = await page.$$eval('#t tbody td .chip', a => a.map(e => e.textContent));
+    const nGlobal = await page.evaluate(() => DATA.rows.filter(r => r.區 === '全球').length);
+    const jp = await page.$$eval('#t tbody td.r-日本', a => a.length);
+    check(chips.length === nGlobal && chips.every(t => t === '全球') && jp === 4, `區域只有「全球」用標籤樣式（${chips.length} 檔），日本只有文字顏色（${jp} 檔）`);
     // 年度範圍：起點／終點兩個下拉選單（預設近 3 年；終點可早於今年；起點晚於終點時自動拉齊）
     const yrCols = () => page.$$eval('#t thead tr.cols th', a => a.map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(h => /^\d{4}$/.test(h)));
     const ys = await page.evaluate(() => DATA.years);
