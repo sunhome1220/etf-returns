@@ -166,7 +166,7 @@ async function exportImage() {
     ? '算法：股息不再投入＝（該年最後收盤價＋當年除息合計−前一年最後收盤價）÷ 前一年最後收盤價；股息領了不再買回，以除息日歸年。'
     : '算法：股息再投入＝該年最後還原收盤價 ÷ 前一年最後還原收盤價 − 1；假設股息於除息日以當日價格買回（同報酬指數，實際入帳會晚數週）。';
   await TableImage.exportTable({
-    table:document.getElementById('t'), skipCols:1, sortDir:S.sortDir, title:PAGE.exportTitle, sub,
+    table:document.getElementById('t'), skipCols:1, sortDir:S.sortDir, title:exportTitle(), sub,
     note:how + '\n' + (S.view === 'recent'
       ? '近期：以最新收盤日往回推 7 天、1／3／6／12／36／60 個月，起點取該日或之前最後一個交易日收盤；年化＝(1＋累積)^(1/年數)−1。'
       : '今年為年初至今；斜體＝上市當年，從上市首日收盤起算。'),

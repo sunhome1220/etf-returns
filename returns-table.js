@@ -14,6 +14,19 @@ function filterDesc() {
   }
   return parts.length ? '篩選：' + parts.join('；') : '';
 }
+// 匯出圖片的主標題：依目前的區域、類別篩選自動組（沒篩選＝預設標題）。例：槓桿型 ETF 含息報酬率、美國債券型 ETF 含息報酬率、市值、債券 ETF 含息報酬率、個股 含息報酬率；
+// 只搜尋（沒篩區域、類別）＝「搜尋字」含息報酬率；區域加類別超過 3 項、或標題太長就用「自訂篩選」。其他條件（成立年度、數值範圍、搜尋字）只寫在副標題。VT 頁維持固定標題
+const ETF_CATS = ['主動', '市值', '高息', '主題', '槓桿', '反一', '金融', '動能', '中小', '債券'];
+function exportTitle() {
+  if (!PAGE.custom) return PAGE.exportTitle;
+  const reg = (S.filters['區'] && S.filters['區'].vals) || [], catF = S.filters['類'] || {}, cat = catF.vals || [], q = document.getElementById('q').value.trim();
+  if (!reg.length && !cat.length) return q ? `「${q}」含息報酬率` : PAGE.exportTitle;
+  if (reg.length + cat.length > 3) return '自訂篩選 ETF 含息報酬率';
+  const etf = cat.length && cat.every(c => ETF_CATS.includes(c));
+  const catTxt = cat.join(catF.and ? '＋' : '、') + (etf && cat.length === 1 ? '型' : '');
+  const title = `${reg.join('、')}${catTxt}${etf || !cat.length ? ' ETF' : ''} 含息報酬率`;
+  return title.length > 18 ? '自訂篩選 ETF 含息報酬率' : title;
+}
 // 匯出圖片檔名用：目前的查詢篩選條件（例：_類別-高息+主動_2026≥10_搜尋-00）
 function filterTag() {
   const parts = [];
