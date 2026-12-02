@@ -693,6 +693,7 @@
   }
  },
  "0050": {
+  "bf": true,
   "from": 2007,
   "listed": "2009-01-02",
   "returns": {
@@ -774,6 +775,7 @@
   }
  },
  "0052": {
+  "bf": true,
   "from": 2007,
   "listed": "2008-01-02",
   "returns": {
@@ -856,6 +858,7 @@
   }
  },
  "0053": {
+  "bf": true,
   "from": 2007,
   "listed": "2008-01-02",
   "returns": {
@@ -938,6 +941,7 @@
   }
  },
  "0055": {
+  "bf": true,
   "from": 2007,
   "listed": "2008-01-02",
   "returns": {
@@ -1020,6 +1024,7 @@
   }
  },
  "0056": {
+  "bf": true,
   "from": 2007,
   "listed": "2008-01-02",
   "returns": {
@@ -6325,6 +6330,7 @@
   }
  },
  "2308": {
+  "bf": true,
   "from": 2007,
   "listed": null,
   "returns": {
@@ -6407,6 +6413,7 @@
   }
  },
  "2317": {
+  "bf": true,
   "from": 2007,
   "listed": null,
   "returns": {
@@ -6489,6 +6496,7 @@
   }
  },
  "2330": {
+  "bf": true,
   "from": 2007,
   "listed": null,
   "returns": {
@@ -6571,6 +6579,7 @@
   }
  },
  "2412": {
+  "bf": true,
   "from": 2007,
   "listed": null,
   "returns": {
@@ -6653,6 +6662,7 @@
   }
  },
  "2454": {
+  "bf": true,
   "from": 2007,
   "listed": null,
   "returns": {
