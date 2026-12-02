@@ -132,7 +132,7 @@ function cell(c, r) {
     case 'wt': return `<td class="r">${v.sort == null ? '' : v.text}</td>`;   // 權重不是報酬，不上漲跌色
     case 'divYtd': return `<td class="r div">${v.sort == null ? '' : v.text}</td>`;
     case 'vol': {   // 波動度不是報酬，不上漲跌色；整份清單最高的 1/5 標紅（粗體）、最低的 1/5 標綠
-      const cut = v.sort == null ? null : volCuts(), band = cut ? (v.sort >= cut.hi ? ' vol-hi' : v.sort <= cut.lo ? ' vol-lo' : '') : '';
+      const cut = v.sort == null ? null : quintileCuts(c), band = cut ? (v.sort >= cut.hi ? ' vol-hi' : v.sort <= cut.lo ? ' vol-lo' : '') : '';
       return `<td class="r yr${band}">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;
     }
     case 'since': return `<td class="c"${r.since ? ` title="${r.since}"` : ''}>${r.since ? v.text : ''}</td>`;
@@ -144,23 +144,32 @@ function cell(c, r) {
     case 'chg': return `<td class="r ${r.chg < 0 ? 'neg' : 'pos'}">${r.chg == null ? '' : v.text}</td>`;
   }
   if (v.sort == null) return `<td class="r yr note">${v.text === '(空白)' ? '' : v.text}</td>`;
-  const cl = v.sort < 0 ? 'neg' : v.sort < 10 ? 'lowpos' : 'pos';
+  const cl = rankClass(c, v) || (v.sort < 0 ? 'neg' : v.sort < 10 ? 'lowpos' : 'pos');   // 排名最前／最後的 1/5 用排名顏色，其餘依正負
   return `<td class="r yr ${cl}${v.partial ? ' partial' : ''}"${v.partial ? ` title="${c.ytot ? `只含 ${v.n} 個年度（其餘年度尚未上市）` : `${r.listed} 上市起算`}"` : ''}>${v.text}</td>`;
 }
 
 // 目前排序的欄位（排序欄不在畫面上時用預設排序）
 const sortCol = () => colByKey[S.sortKey] && inView(colByKey[S.sortKey]) ? colByKey[S.sortKey] : colByKey[defaultSort()];
-// 年化波動度的門檻：整份預設清單（有數值的）由小到大，第 80 百分位以上＝最高 1/5、第 20 百分位以下＝最低 1/5（不受篩選影響）；每次繪製重算一次
-let volCutCache = null;
-function volCuts() {
-  if (!volCutCache) {
-    const vs = BASE.map(r => colByKey.vol.get(r).sort).filter(x => x != null).sort((a, b) => a - b), n = vs.length;
-    volCutCache = n ? {hi:vs[Math.min(n - 1, Math.floor(n * 0.8))], lo:vs[Math.max(0, Math.ceil(n * 0.2) - 1)]} : {hi:Infinity, lo:-Infinity};
+// 排名上色：各欄用整份預設清單（有數值的）的百分位數當門檻——第 80 百分位以上＝最高 1/5、第 20 百分位以下＝最低 1/5；
+// 門檻固定、不受篩選影響，每次繪製重算一次（切換算法、年度範圍、近期選項後的值也跟著變）
+let cutCache = {};
+function quintileCuts(c) {
+  if (!cutCache[c.k]) {
+    const vs = BASE.map(r => c.get(r).sort).filter(x => x != null).sort((a, b) => a - b), n = vs.length;
+    cutCache[c.k] = n ? {hi:vs[Math.min(n - 1, Math.floor(n * 0.8))], lo:vs[Math.max(0, Math.ceil(n * 0.2) - 1)]} : {hi:Infinity, lo:-Infinity};
   }
-  return volCutCache;
+  return cutCache[c.k];
+}
+// 哪些欄位的哪一端要標顏色：報酬率欄兩端都標（最高 1/5 粗體紅、最低 1/5 墨綠）；回撤、距 52 週高點只標最差的一端（墨綠）；距 52 週低點只標漲最多的一端（粗體紅）
+const rankRule = c => c.year || c.period || c.ytot ? {up:1, dn:1} : c.k === 'lo52' ? {up:1} : ['hi52', 'mdd1', 'mdd3'].includes(c.k) ? {dn:1} : null;
+function rankClass(c, v) {
+  const rule = v.sort == null ? null : rankRule(c);
+  if (!rule) return '';
+  const cut = quintileCuts(c);
+  return rule.up && v.sort >= cut.hi ? 'rk-up' : rule.dn && v.sort <= cut.lo ? 'rk-dn' : '';
 }
 function body() {
-  volCutCache = null;
+  cutCache = {};
   const sc = sortCol();
   const rows = filtered().sort(cmp(sc, S.sortDir));
   document.getElementById('yFrom').value = S.yFrom; document.getElementById('yTo').value = S.yTo;
