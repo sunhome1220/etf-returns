@@ -141,7 +141,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       const wi = heads.indexOf('VT權重'), ci = heads.indexOf('代碼');
       const rows = [...document.querySelectorAll('#t tbody tr')];
       return {n:rows.length, codes:rows.map(t => t.cells[ci].textContent), wts:rows.map(t => parseFloat(t.cells[wi].textContent)),
-        hasManage:getComputedStyle(document.querySelector('.manage')).display !== 'none',
+        hasManage:!!document.querySelector('.manage'),
         rmShown:[...document.querySelectorAll('.rm')].some(b => getComputedStyle(b).display !== 'none'),
         hidden:S.hiddenCols.includes('nav') && S.hiddenCols.includes('mkt'), keys:Object.keys(localStorage), title:document.title,
         have:DATA.rows.map(r => r.代碼)};
