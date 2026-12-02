@@ -124,7 +124,7 @@ function nameHtml(t) {
 function cell(c, r) {
   const v = c.get(r);
   switch (c.k) {
-    case '區': return r.區 === '全球' ? `<td class="c"><span class="chip">全球</span></td>` : r.區 === '韓國' ? `<td class="c"><span class="grad-kr">韓國</span></td>` : `<td class="c r-${r.區}">${r.區}</td>`;   // 全球比較特別：圓角標籤；其餘區域只有文字顏色
+    case '區': return r.區 === '全球' ? `<td class="c"><span class="chip">全球</span></td>` : `<td class="c r-${r.區}">${r.區}</td>`;   // 全球比較特別：圓角標籤；其餘區域只有文字顏色
     case 'mkt': return `<td class="c">${r.mkt ? `<span class="m-${r.mkt}">${esc(r.mkt)}</span>` : ''}</td>`;
     case '類': { const ts = tagsOf(r); return `<td class="c${ts.join('、').length > 2 ? ' tsm' : ''}">${ts.map((t, i) => `${i ? '<span class="tsep">、</span>' : ''}<span class="t-${t}${i ? ' tg2' : ''}">${esc(t)}</span>`).join('')}</td>`; }
     case '除息': return `<td class="c div">${r.除息 || ''}</td>`;

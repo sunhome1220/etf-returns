@@ -50,9 +50,8 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const chips = await page.$$eval('#t tbody td .chip', a => a.map(e => e.textContent));
     const nGlobal = await page.evaluate(() => DATA.rows.filter(r => r.區 === '全球').length);
     const jp = await page.$$eval('#t tbody td.r-日本', a => a.length);
-    const kr = await page.$$eval('#t tbody td .grad-kr', a => a.map(e => [e.textContent, getComputedStyle(e).backgroundImage.startsWith('linear-gradient')]));
-    const nKr = await page.evaluate(() => DATA.rows.filter(r => r.區 === '韓國').length);
-    check(kr.length === nKr && kr.length >= 1 && kr.every(([t, g]) => t === '韓國' && g), `區域「韓國」用紅藍漸層字（${kr.length} 檔）`);
+    const regionColors = await page.evaluate(() => Object.fromEntries(['美國', '日本', '韓國', '陸港'].map(k => { const td = document.querySelector('#t tbody td.r-' + k); return [k, td ? getComputedStyle(td).color : null]; })));
+    check(Object.values(regionColors).every(Boolean) && new Set(Object.values(regionColors)).size === 4, `區域文字色：美國、日本、韓國、陸港各不相同（${Object.entries(regionColors).map(([k, v]) => k + v.replace('rgb', '')).join('、')}）`);
     check(chips.length === nGlobal && chips.every(t => t === '全球') && jp === 4, `區域只有「全球」用標籤樣式（${chips.length} 檔），日本只有文字顏色（${jp} 檔）`);
     // 年度範圍：起點／終點兩個下拉選單（預設近 3 年；終點可早於今年；起點晚於終點時自動拉齊）
     const yrCols = () => page.$$eval('#t thead tr.cols th', a => a.map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(h => /^\d{4}$/.test(h)));
