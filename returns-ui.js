@@ -152,6 +152,8 @@ function applyFz() {
 }
 S.fz = Math.max(FZ_MIN, Math.min(FZ_MAX, +S.fz || 0));
 applyFz();
+const tableWrap = document.getElementById('t').parentElement;   // 往右捲動時，固定的名稱欄才加陰影（樣式 .hs）
+tableWrap.addEventListener('scroll', () => tableWrap.classList.toggle('hs', tableWrap.scrollLeft > 0), {passive:true});
 document.getElementById('fzDown').onclick = () => { S.fz--; applyFz(); render(); };
 document.getElementById('fzUp').onclick = () => { S.fz++; applyFz(); render(); };
 document.getElementById('colBtn').onclick = e => { e.stopPropagation(); openCols(e.currentTarget); };
