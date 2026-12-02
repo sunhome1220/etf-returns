@@ -168,7 +168,8 @@ function rankClass(c, v) {
   const rule = v.sort == null || S.rank === 'off' ? null : rankRule(c);
   if (!rule) return '';
   const cut = quintileCuts(c);
-  return rule.up && v.sort >= cut.hi ? 'rk-up' + rkN(cut.top, v.sort) : rule.dn && v.sort <= cut.lo ? 'rk-dn' + rkN(cut.bot, v.sort) : '';
+  // 紅漲綠跌：正值才會是紅、負值才會是綠——整欄都是正的就不會有綠色，整欄都是負的就不會有紅色
+  return rule.up && v.sort > 0 && v.sort >= cut.hi ? 'rk-up' + rkN(cut.top, v.sort) : rule.dn && v.sort < 0 && v.sort <= cut.lo ? 'rk-dn' + rkN(cut.bot, v.sort) : '';
 }
 function body() {
   cutCache = {};

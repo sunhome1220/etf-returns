@@ -78,13 +78,27 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return {n: cells.length, up: up.length, dn: dn.length, upMin: up.length ? Math.min(...up.map(num)) : null, dnMax: dn.length ? Math.max(...dn.map(num)) : null,
         all: cells.map(num), upC: c(up), dnC: c(dn)};
     }, name);
-    const near20 = (k, n) => Math.abs(k - n * 0.2) <= Math.max(2, n * 0.04);
+    const near20 = (k, n) => Math.abs(k - n * 0.2) <= Math.max(2, n * 0.04), atMost20 = (k, n) => k <= n * 0.2 + Math.max(2, n * 0.04);
+    // 紅漲綠跌：整個表格裡，墨綠（rk-dn）只會出現在負值、粗體紅（rk-up）只會出現在正值
+    const signOk = () => page.$$eval('#t tbody td', tds => tds.every(td => !/\brk-dn\b/.test(td.className) || parseFloat(td.textContent) <= 0) && tds.every(td => !/\brk-up\b/.test(td.className) || parseFloat(td.textContent) >= 0));
     for (const [name, upOk, dnOk] of [['2026', 1, 1], ['2025', 1, 1], ['近一年最大回撤', 0, 1], ['近三年最大回撤', 0, 1], ['距52週高點', 0, 1], ['距52週低點', 1, 0]]) {
       const r = await rankCol(name);
-      const ok = r && (upOk ? near20(r.up, r.n) : r.up === 0) && (dnOk ? near20(r.dn, r.n) : r.dn === 0)
+      const ok = r && (upOk ? r.up >= 1 && atMost20(r.up, r.n) : r.up === 0) && (dnOk ? r.dn >= 1 && atMost20(r.dn, r.n) : r.dn === 0)
+        && (!r.up || r.upMin >= 0) && (!r.dn || r.dnMax <= 0)   // 顯示是四捨五入的（-0.02 顯示成 -0.0%），所以用 >= / <=
         && (!r.up || !r.dn || r.upMin >= r.dnMax) && (!r.up || r.upC === 'rgb(213, 0, 0)|700') && (!r.dn || r.dnC === 'rgb(5, 70, 28)|600');
-      check(ok, `排名上色「${name}」：紅 ${r && r.up}／墨綠 ${r && r.dn}／${r && r.n} 檔`);
+      check(ok, `排名上色「${name}」：紅 ${r && r.up}（最小 ${r && r.upMin}）／墨綠 ${r && r.dn}（最大 ${r && r.dnMax}）／${r && r.n} 檔`);
     }
+    check(await signOk(), '紅漲綠跌：墨綠只出現在負值、粗體紅只出現在正值（各年度與風險欄全表）');
+    // 單元：整欄都是正的 → 不會有綠；整欄都是負的 → 不會有紅（用假資料直接呼叫 rankClass）
+    const sign = await page.evaluate(() => {
+      const y = years[0], col = colByKey['y' + y], mk = vals => vals.map(v => ({returns: {[y]: {v, s: v}}}));
+      const run = vals => { const save = [S.rank, rankRows]; S.rank = 'view'; rankRows = mk(vals); cutCache = {}; const out = vals.map(v => rankClass(col, {sort: v})); S.rank = save[0]; rankRows = save[1]; cutCache = {}; return out; };
+      return {allPos: run([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), allNeg: run([-1, -2, -3, -4, -5, -6, -7, -8, -9, -10]), mixed: run([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]), small: run([1, 2, 3, 4])};
+    });
+    check(sign.allPos.every(c => !c.includes('rk-dn')) && sign.allPos.filter(c => c.includes('rk-up')).length >= 2
+      && sign.allNeg.every(c => !c.includes('rk-up')) && sign.allNeg.filter(c => c.includes('rk-dn')).length >= 2
+      && sign.mixed.filter(c => c.includes('rk-up')).length >= 2 && sign.mixed.filter(c => c.includes('rk-dn')).length >= 2 && sign.small.every(c => c === ''),
+      '整欄都是正的沒有綠色、整欄都是負的沒有紅色；正負參半兩端都標；不到 5 筆不標');
     // 優、劣的前三名：每欄最高／最低的前三個不重複值（rk-1／2／3），各加由深到淺的底色
     const topThree = name => page.$$eval('#t tbody tr', (trs, name) => {
       const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf(name);
@@ -109,7 +123,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await page.selectOption('#view', 'recent'); await page.waitForTimeout(300);
     for (const name of ['近一年', '近三月']) {
       const r = await rankCol(name);
-      check(r && near20(r.up, r.n) && near20(r.dn, r.n), `近期排名上色「${name}」：紅 ${r && r.up}／墨綠 ${r && r.dn}／${r && r.n} 檔`);
+      check(r && atMost20(r.up, r.n) && atMost20(r.dn, r.n) && (!r.up || r.upMin >= 0) && (!r.dn || r.dnMax <= 0), `近期排名上色「${name}」：紅 ${r && r.up}／墨綠 ${r && r.dn}／${r && r.n} 檔，紅只在正值、墨綠只在負值`);
     }
     await page.selectOption('#view', 'year'); await page.waitForTimeout(300);
     // 排名顏色的選項：範圍（目前篩選）、關閉、紅綠對調
@@ -122,7 +136,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       const first = cells.filter(td => td.className.includes('rk-1') && td.className.includes('rk-up')).map(td => parseFloat(td.textContent));
       return {max: Math.max(...vals), first};
     });
-    check(vw && vw.n >= 5 && near20(vw.up, vw.n) && near20(vw.dn, vw.n) && vwMax.first.length >= 1 && vwMax.first.every(v => v === vwMax.max), `排名範圍選「目前篩選」（搜尋「主動」）：${vw && vw.n} 列中紅 ${vw && vw.up}／墨綠 ${vw && vw.dn}，第一名是這些列的最高值`);
+    check(vw && vw.n >= 5 && atMost20(vw.up, vw.n) && atMost20(vw.dn, vw.n) && vwMax.first.length >= 1 && vwMax.first.every(v => v === vwMax.max), `排名範圍選「目前篩選」（搜尋「主動」）：${vw && vw.n} 列中紅 ${vw && vw.up}／墨綠 ${vw && vw.dn}，第一名是這些列的最高值`);
     await page.fill('#q', 'VT'); await page.waitForTimeout(200);   // 篩到不到 5 列：不標色
     const few = await page.$$eval('#t tbody tr', trs => ({rows: trs.length, ranked: document.querySelectorAll('#t tbody td[class*="rk-"], #t tbody td.vol-hi').length}));
     check(few.rows < 5 && few.ranked === 0, `排名範圍選「目前篩選」，不到 5 列時不標色（${few.rows} 列）`);
