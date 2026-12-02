@@ -45,7 +45,7 @@ const cols = [
   // 近期模式的「今年」＝今年年度報酬率（年初至今），勾選才顯示
   // 期間總報酬：所選年度範圍內各年度報酬率連乘（只有勾選「期間總報酬」才顯示）；缺的年度（上市前）不算，斜體＝不是整段期間
   {k:'ytot', ytot:true, label:'期間<br>總報酬', num:true, get:r => {
-    const ys = years.filter(y => y > years[0] - S.span), vs = ys.map(y => yearValue(r, y).sort).filter(v => v != null);
+    const ys = years.filter(y => y >= S.yFrom && y <= S.yTo), vs = ys.map(y => yearValue(r, y).sort).filter(v => v != null);
     if (!vs.length) return {sort:null, text:'(空白)'};
     const v = (vs.reduce((p, x) => p * (1 + x / 100), 1) - 1) * 100;
     return {sort:v, text:fmtPct(v), partial:vs.length < ys.length, n:vs.length};
@@ -103,15 +103,19 @@ S.tot = !!S.tot;                     // 各年度是否多一欄「期間總報�
 S.ytd = !!S.ytd;                     // 近期是否顯示「今年」（預設不顯示）
 const needLong = () => S.view === 'recent' && (S.cum || S.ann);   // 要近五年的資料
 const methodName = () => S.calc === 'simple' ? '股息不再投入' : '股息再投入';
-const MAX_SPAN = Math.min(10, years.length);
-S.span = Math.min(S.span || 3, MAX_SPAN);   // 報酬率年度範圍，預設近三年
+// 報酬率年度範圍：起點～終點（年度），預設近三年（今年往前 2 年～今年）；舊版的 S.span（近 N 年）轉成起點／終點
+if (!years.includes(S.yFrom) || !years.includes(S.yTo)) {
+  S.yTo = years[0]; S.yFrom = years[Math.min(Math.max((S.span || 3) - 1, 0), years.length - 1)];
+}
+if (S.yFrom > S.yTo) [S.yFrom, S.yTo] = [S.yTo, S.yFrom];
+delete S.span;
 if (S.collapsed == null) S.collapsed = innerWidth < 600;   // 查詢選項區收合，手機預設收合
 function load() { try { return JSON.parse(localStorage.getItem(PAGE.key)); } catch (e) { return null; } }
 function save() { try { localStorage.setItem(PAGE.key, JSON.stringify(S)); } catch (e) {} }
 
-const inView = c => c.ytot ? S.view === 'year' && S.tot : c.year ? S.view === 'year' && c.year > years[0] - S.span
+const inView = c => c.ytot ? S.view === 'year' && S.tot : c.year ? S.view === 'year' && c.year >= S.yFrom && c.year <= S.yTo
   : c.period ? S.view === 'recent' && (!c.multi || S[c.multi]) : true;
-const defaultSort = () => PAGE.sort || (S.view === 'recent' ? 'py1' : 'y' + years[0]);
+const defaultSort = () => PAGE.sort || (S.view === 'recent' ? 'py1' : 'y' + S.yTo);
 // 欄位順序：S.colOrder＝使用者調整後的順序（單位）；報酬率欄（各年度或近期）算一個單位，整組移動
 const unitOf = c => c.year || c.period || c.ytot ? 'RET' : c.k;
 const UNIT_NAME = {get RET() { return S.view === 'recent' ? '近期報酬率' : '各年度報酬率'; }};
@@ -280,8 +284,7 @@ const sortCol = () => colByKey[S.sortKey] && inView(colByKey[S.sortKey]) ? colBy
 function body() {
   const sc = sortCol();
   const rows = filtered().sort(cmp(sc, S.sortDir));
-  document.getElementById('spanN').textContent = S.span;
-  document.getElementById('spanR').textContent = S.span > 1 ? `(${years[0] - S.span + 1}–${years[0]})` : `(${years[0]})`;
+  document.getElementById('yFrom').value = S.yFrom; document.getElementById('yTo').value = S.yTo;
   const sf = S.filters.since || {};
   for (const [id, k] of [['sinceMin', 'min'], ['sinceMax', 'max']]) {
     const el = document.getElementById(id);
@@ -471,7 +474,7 @@ async function exportImage() {
   // 副標題：期間、算法、排序、資料日期與篩選條件；表格下方：目前算法說明
   const sc = sortCol();
   const sortTxt = `依「${sc.label.replace(/<br>/g, '')}」${sc.num ? (S.sortDir < 0 ? '由高到低' : '由低到高') : (S.sortDir < 0 ? 'Z→A' : 'A→Z')}排序`;
-  const sub = [S.view === 'recent' ? '近期報酬率' : `各年度報酬率（${years[0] - S.span + 1}–${years[0]}）`,
+  const sub = [S.view === 'recent' ? '近期報酬率' : `各年度報酬率（${S.yFrom === S.yTo ? S.yFrom : S.yFrom + '–' + S.yTo}）`,
     methodName(), sortTxt, `資料日期 ${DATA.updated.slice(0, 10)}`, filterDesc()].filter(Boolean).join('・');
   const how = S.calc === 'simple'
     ? '算法：股息不再投入＝（該年最後收盤價＋當年除息合計−前一年最後收盤價）÷ 前一年最後收盤價；股息領了不再買回，以除息日歸年。'
@@ -937,9 +940,12 @@ document.querySelector('#t tbody').addEventListener('click', e => {
   rebuildRows(); amsg(`已移除 ${code}`, 'ok');
 });
 
-const spanEl = document.getElementById('span');
-spanEl.max = MAX_SPAN; spanEl.value = S.span;
-spanEl.addEventListener('input', () => { S.span = +spanEl.value; render(); });
+// 年度範圍：兩個下拉選單（選項＝資料有的年度，新到舊）；起點晚於終點時，另一個跟著拉齊
+const yFromEl = document.getElementById('yFrom'), yToEl = document.getElementById('yTo');
+yFromEl.innerHTML = yToEl.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+yFromEl.value = S.yFrom; yToEl.value = S.yTo;
+yFromEl.addEventListener('change', () => { S.yFrom = +yFromEl.value; if (S.yFrom > S.yTo) S.yTo = S.yFrom; render(); });
+yToEl.addEventListener('change', () => { S.yTo = +yToEl.value; if (S.yTo < S.yFrom) S.yFrom = S.yTo; render(); });
 const methodEl = document.getElementById('method');
 methodEl.value = S.calc;
 methodEl.addEventListener('change', () => { S.calc = methodEl.value; render(); });

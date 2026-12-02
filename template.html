@@ -24,8 +24,7 @@
 <div class="bar">
   <select id="view" title="切換各年度或近期報酬率"><option value="year">各年度</option><option value="recent">近期</option></select>
   <span class="multi"><label title="今年初至今的報酬率"><input type="checkbox" id="optYtd">今年</label><span class="sep">｜</span><span title="近三年、近五年的報酬率">近三／五年：</span><label><input type="checkbox" id="optCum">累積</label><label><input type="checkbox" id="optAnn">年化</label></span>
-  <span class="span"><label>年度範圍：近 <b id="spanN"></b> 年 <span id="spanR"></span>
-    <input id="span" type="range" min="1" step="1"></label>
+  <span class="span"><label>年度範圍：<select id="yFrom" title="起點年度"></select> 至 <select id="yTo" title="終點年度"></select></label>
     <span class="sep">｜</span><label title="多一欄：所選年度範圍的累積報酬（各年度報酬率連乘），預設不顯示"><input type="checkbox" id="optTot">期間總報酬</label></span>
   <label class="since" title="依成立年度篩選（與表頭「成立年度」的 ≥／≤ 相同）">成立年度 <input id="sinceMin" type="number" inputmode="numeric" placeholder="不限">～<input id="sinceMax" type="number" inputmode="numeric" placeholder="不限"></label>
   <span class="mktf" id="mktf" title="只看某幾種掛牌市場（全勾＝全部顯示；與「掛牌市場」欄的篩選相同）"></span>

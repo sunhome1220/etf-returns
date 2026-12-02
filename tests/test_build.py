@@ -116,6 +116,14 @@ class Forex(unittest.TestCase):
         self.assertEqual(build.market_time({**meta, "instrumentType": "ETF"})["market"], "英股")
 
 
+class Years(unittest.TestCase):
+    def test_default_20_years(self):
+        ys = build.get_years()
+        self.assertEqual(len(ys), 20)
+        self.assertEqual(ys, sorted(ys, reverse=True))
+        self.assertEqual(ys[0] - ys[-1], 19)
+
+
 class Pages(unittest.TestCase):
     def test_vt_top10_list(self):
         page = next(p for p in build.PAGES if p["out"] == "vt.html")
