@@ -648,7 +648,7 @@ def load_rows(path=CSV_PATH):
         return [r for r in csv.DictReader(f) if r.get("代碼")]
 
 
-# ---- 頁面：同一套網頁程式（template.html＋returns.js）產生多個頁面，各自一份清單 ----
+# ---- 頁面：同一套網頁程式（template.html＋returns*.js）產生多個頁面，各自一份清單 ----
 # out＝輸出檔；src＝清單（None＝stocks.csv，否則為 JSON）；key＝瀏覽器狀態 key；custom＝是否套用「我的追蹤清單」；
 # sort＝預設排序欄；weight＝有「VT 權重」欄；file＝匯出圖片檔名前綴
 PAGES = [
