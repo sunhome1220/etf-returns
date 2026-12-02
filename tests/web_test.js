@@ -89,14 +89,14 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const wrapRes = await page.evaluate(() => {
       const m = s => [...s].length * 10, W = TableImage.wrapText;
       const text = '算法：股息再投入＝該年最後還原收盤價 ÷ 前一年最後還原收盤價 − 1；假設股息於除息日以當日價格買回（同報酬指數，實際入帳會晚數週）。今年為年初至今；斜體＝上市當年，從上市首日收盤起算。';
-      const lines = W(text, 400, m), narrow = W(text, 130, m), sub0 = W('各年度報酬率（2023～2026）・股息再投入・依「2026」由高到低排序・資料日期 2026/12/03', 330, m);
+      const lines = W(text, 400, m), narrow = W(text, 130, m), sub0 = W('各年度報酬率（2023～2026）・股息再投入・資料日期 2026/12/03', 330, m);
       const bad = ls => ls.filter(l => '，。；：、！？）」』'.includes(l[0]) || '（「『'.includes(l[l.length - 1])).length;
       return {lines, narrow, joined: lines.join('') === text.replace(/ +$/g, ''), badWide: bad(lines), badNarrow: bad(narrow),
         endPunct: lines.slice(0, -1).every(l => '，。；：、！？）」』　・＝'.includes(l[l.length - 1])),
         noOrphan: lines[0].length > 6 && !sub0.some(l => l.endsWith('・')),
         noSplit: W('資料時間　美股 2026/12/02 16:00 收盤（紐約時間，台北 2026/12/03 05:00）　算式 a ÷ b − 1', 330, m).every(l => !/(^|[^\d])\d{2}:\d{2}/.test(l) || /\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}/.test(l) || !l.includes('2026/12/03')),
         para: W('甲乙\n丙', 100, m), longTok: W('a'.repeat(30), 100, m), noEllipsis: !lines.concat(narrow).some(l => l.includes('…')),
-        sub: W('各年度報酬率（2023～2026）・股息再投入・依「2026」由高到低排序・資料日期 2026/12/03・篩選：成立年度 ≥ 2010、類別（任一符合）：市值、債券、主題', 400, m)};
+        sub: W('各年度報酬率（2023～2026）・股息再投入・資料日期 2026/12/03・篩選：成立年度 ≥ 2010、類別（任一符合）：市值、債券、主題', 400, m)};
     });
     check(wrapRes.joined && wrapRes.badWide === 0 && wrapRes.badNarrow === 0 && wrapRes.endPunct && wrapRes.para.join('|') === '甲乙|丙' && wrapRes.longTok.length === 3 && wrapRes.longTok.every(s => s.length <= 10)
       && wrapRes.noEllipsis && wrapRes.noSplit && wrapRes.noOrphan && wrapRes.sub.length >= 2 && wrapRes.sub.every(l => [...l].length <= 40), `匯出圖片文字折行：依標點斷行（${wrapRes.lines.length} 行）、避頭尾、段落分行、副標題折成 ${wrapRes.sub.length} 行不截斷`);
