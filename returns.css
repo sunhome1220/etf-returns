@@ -14,7 +14,7 @@ h1 .sub { font-size:14px; margin-left:16px; white-space:nowrap; }
 .bar button.on { background:#2c7a3f; color:#fff; border-color:#2c7a3f; }
 #info { color:#666; }
 .bar select, .bar input { font:inherit; }
-.span, .since, .mktf { display:flex; align-items:center; gap:6px; padding:3px 10px; border:1px solid var(--bd); border-radius:4px; background:#fafafa; white-space:nowrap; }
+.span, .since, .mktf, .issuer { display:flex; align-items:center; gap:6px; padding:3px 10px; border:1px solid var(--bd); border-radius:4px; background:#fafafa; white-space:nowrap; }
 .since input { width:4.2em; padding:1px 4px; border:1px solid var(--bd); border-radius:3px; }
 .fixed .rm { display:none; }   /* 固定清單的頁面不能移除項目 */
 .pnote { margin:0 0 8px; font-size:12px; color:#666; max-width:760px; }
@@ -34,6 +34,12 @@ body.collapsed .wrap { max-height:calc(100vh - 60px); }
 .nm.two { white-space:nowrap; overflow:visible; max-width:none; line-height:1.25; }   /* 英文發行商（略小）換行中文品名；<br> 換行，不用 normal（中文可斷字，表格窄時名稱欄會被擠成一個字寬） */
 .nm.two .en { font-size:.8em; }
 .nm.wrap { font-size:.8em; max-width:calc(9em / .8); min-width:8em; white-space:normal; overflow:visible; line-height:1.2; overflow-wrap:anywhere; }
+/* 電腦、平板：名稱不換行（也不用 … 截斷）；手機（≤600px）才依上面的規則換行 */
+@media (min-width:601px) {
+  .nm br { display:none; }
+  .nm.two .en { font-size:1em; }
+  .nm.wrap { font-size:.86em; max-width:none; min-width:0; white-space:nowrap; overflow:visible; }
+}
 .tag { margin-left:6px; font-size:11px; color:#2c7a3f; border:1px solid #2c7a3f; border-radius:3px; padding:0 3px; }
 table { border-collapse:collapse; white-space:nowrap; }
 /* 表格字級：預設 13px（手機 12px），可用標題旁 A−／A＋ 調整（--fz） */
@@ -123,7 +129,7 @@ tfoot td > div { width:0; min-width:100%; }   /* 不讓頁尾文字撐寬欄位 
   .rm { display:none; }   /* 手機省寬度；移除請到「我的追蹤清單」 */
   .bar { gap:6px; font-size:12px; }   /* 查詢選項：字小一點、年度範圍不換行 */
   .bar button { padding:2px 8px; }
-  .span, .since, .multi, .mktf { padding:2px 6px; gap:4px; }
+  .span, .since, .multi, .mktf, .issuer { padding:2px 6px; gap:4px; }
   .span input[type=range] { width:90px; }
   .bar input[type=search] { width:120px; }
   th, td { padding:2px 3px; }

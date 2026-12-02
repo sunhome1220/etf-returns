@@ -49,8 +49,18 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await page.uncheck('#optTot');
     const nmHtml = await page.$$eval('#t .nm', a => a.map(e => e.innerHTML));
     check(nmHtml.some(h => h.includes('<br>')) && nmHtml.filter(h => h.includes('<br>')).every(h => /(<\/span>|[A-Za-z0-9)）%])<br>[一-鿿0-9]/.test(h)), '名稱太長折行時，換行放在英文與中文之間（不用 … 截斷）');
+    // 顯示發行商：預設不勾（只顯示品名，title 為全名）；勾選後英文在上（略小）、手機分兩行、電腦同一行
+    const vti = await page.$$eval('#t tbody tr', trs => { const tr = trs.find(t => t.cells[0] && t.textContent.includes('全美股市')); const td = tr && tr.querySelector('td.stk'); return td ? [td.textContent.trim(), td.title] : null; });
+    check(vti && vti[0] === '全美股市' && vti[1] === 'Vanguard全美股市', `預設不顯示發行商（只顯示品名），滑鼠移上去顯示全名：${vti && vti.join(' ／ ')}`);
+    await page.check('#optIssuer');
     const two = await page.$$eval('#t .nm.two', a => a.map(e => [e.querySelector('.en').textContent, e.textContent]));
-    check(two.length >= 8 && two.every(([en, t]) => /^[A-Za-z]{3,}$/.test(en) && t.length > en.length) && two.some(([en, t]) => en === 'ProShares' && t.startsWith('ProShares兩倍')), `英文開頭的名稱統一兩行（英文一行、中文品名一行）：${two.length} 檔`);
+    check(two.length >= 8 && two.every(([en, t]) => /^[A-Za-z]{3,}$/.test(en) && t.length > en.length) && two.some(([en, t]) => en === 'ProShares' && t.startsWith('ProShares兩倍')), `勾選顯示發行商：英文開頭的名稱帶發行商（${two.length} 檔）`);
+    const brD = await page.$eval('#t .nm.two br', b => getComputedStyle(b).display);
+    await page.setViewportSize({width:390, height:800});
+    const brM = await page.$eval('#t .nm.two br', b => getComputedStyle(b).display);
+    await page.setViewportSize({width:1280, height:720});
+    check(brD === 'none' && brM !== 'none', `電腦／平板不換行（br：${brD}），手機換行（br：${brM}）`);
+    await page.uncheck('#optIssuer');
 
     // Python 與瀏覽器計算一致
     const diff = await page.evaluate(cases => {
