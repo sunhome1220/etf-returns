@@ -8,7 +8,6 @@ h1 { font-size:18px; margin:0 0 8px; }
 h1 .home { color:#2c7a3f; text-decoration:none; font-weight:normal; }
 h1 .home:hover { text-decoration:underline; }
 h1 .sub { font-size:14px; margin-left:16px; white-space:nowrap; }
-.manage { color:#2c7a3f; font-size:13px; }
 .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; font-size:13px; }
 .bar input[type=search] { padding:4px 8px; border:1px solid var(--bd); border-radius:4px; width:160px; }
 .bar button, .pop button { padding:3px 10px; border:1px solid #bbb; background:#fafafa; border-radius:4px; cursor:pointer; font:inherit; }

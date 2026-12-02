@@ -975,7 +975,6 @@ document.getElementById('mktf').addEventListener('change', () => {
 });
 if (PAGE.custom) loadCustom();
 else {   // 固定清單的頁面：沒有新增代碼／還原；顯示名單說明
-  document.querySelector('.manage').style.display = 'none';
   document.body.classList.add('fixed');   // 不顯示每列的「✕」（會動到「我的追蹤清單」）
   const pn = document.getElementById('pnote');
   if (DATA.note) { pn.textContent = `${DATA.note.text}　名單日期 ${DATA.note.asOf}，來源：${DATA.note.source}。`; pn.style.display = ''; }
