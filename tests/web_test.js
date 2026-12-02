@@ -85,6 +85,20 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       check(f[0] === '個股' && f[1] >= 7, `舊的類別篩選（個股-科、個股-穩）轉成「個股」：${f[0]}，顯示 ${f[1]} 檔`);
       await old2.close();
     }
+    // 類別欄只顯示第一個類別（完整類別在 title），資料與篩選不變
+    const catCells = await page.evaluate(() => {
+      const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('類別'), ki = hs.indexOf('代碼');
+      const byCode = Object.fromEntries(DATA.rows.map(r => [r.代碼, r]));
+      let bad = 0, multi = 0, n = 0;
+      for (const tr of document.querySelectorAll('#t tbody tr')) {
+        const td = tr.cells[ci], r = byCode[tr.cells[ki].textContent.trim()], ts = tagsOf(r);
+        n++;
+        if (td.querySelectorAll('[class*="t-"]').length !== 1 || td.textContent.trim() !== ts[0] || td.textContent.includes('、')) bad++;
+        if (ts.length > 1) { multi++; if (td.title !== ts.join('、')) bad++; }
+      }
+      return {n, bad, multi, tmf: (() => { const r = byCode.TMF; return tagsOf(r).join('、'); })()};
+    });
+    check(catCells.bad === 0 && catCells.multi >= 20 && catCells.tmf === '槓桿、債券', `類別欄只顯示第一個類別（${catCells.n} 列，其中 ${catCells.multi} 列有多個類別，title 為完整類別；TMF 的資料仍是「${catCells.tmf}」）`);
     // 槓桿跟原型（選項，預設關）：類別篩選時，槓桿／反一要連原型一起勾才顯示
     const follow = await page.evaluate(() => {
       const shown = () => { const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('代碼'); return new Set([...document.querySelectorAll('#t tbody tr')].map(tr => tr.cells[ci].textContent.trim())); };
