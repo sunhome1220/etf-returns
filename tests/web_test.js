@@ -110,6 +110,33 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       check(r && near20(r.up, r.n) && near20(r.dn, r.n), `近期排名上色「${name}」：紅 ${r && r.up}／墨綠 ${r && r.dn}／${r && r.n} 檔`);
     }
     await page.selectOption('#view', 'year'); await page.waitForTimeout(300);
+    // 排名顏色的選項：範圍（目前篩選）、關閉、紅綠對調
+    await page.fill('#q', '主動'); await page.waitForTimeout(200);
+    await page.selectOption('#rankMode', 'view'); await page.waitForTimeout(200);
+    const vw = await rankCol('2026');
+    const vwMax = await page.$$eval('#t tbody tr', trs => {
+      const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('2026');
+      const cells = trs.map(tr => tr.cells[ci]).filter(td => /%$/.test(td.textContent)), vals = cells.map(td => parseFloat(td.textContent));
+      const first = cells.filter(td => td.className.includes('rk-1') && td.className.includes('rk-up')).map(td => parseFloat(td.textContent));
+      return {max: Math.max(...vals), first};
+    });
+    check(vw && vw.n >= 5 && near20(vw.up, vw.n) && near20(vw.dn, vw.n) && vwMax.first.length >= 1 && vwMax.first.every(v => v === vwMax.max), `排名範圍選「目前篩選」（搜尋「主動」）：${vw && vw.n} 列中紅 ${vw && vw.up}／墨綠 ${vw && vw.dn}，第一名是這些列的最高值`);
+    await page.fill('#q', 'VT'); await page.waitForTimeout(200);   // 篩到不到 5 列：不標色
+    const few = await page.$$eval('#t tbody tr', trs => ({rows: trs.length, ranked: document.querySelectorAll('#t tbody td[class*="rk-"], #t tbody td.vol-hi').length}));
+    check(few.rows < 5 && few.ranked === 0, `排名範圍選「目前篩選」，不到 5 列時不標色（${few.rows} 列）`);
+    await page.fill('#q', ''); await page.selectOption('#rankMode', 'off'); await page.waitForTimeout(200);
+    const off = await page.$$eval('#t tbody td', tds => tds.filter(td => /(^|\s)(rk-|vol-hi)/.test(td.className)).length);
+    check(off === 0, '排名顏色「關閉」：沒有任何排名上色');
+    await page.selectOption('#rankMode', 'all'); await page.check('#optSwap'); await page.waitForTimeout(200);
+    const sw = await page.evaluate(() => {
+      const col = sel => { const td = document.querySelector(sel); return td ? getComputedStyle(td).color : null; };
+      const bg = sel => { const td = document.querySelector(sel); return td ? getComputedStyle(td).backgroundColor : null; };
+      return {up: col('#t tbody td.rk-up'), dn: col('#t tbody td.rk-dn'), vol: col('#t tbody td.vol-hi'), upBg: bg('#t tbody td.rk-up.rk-1'), dnBg: bg('#t tbody td.rk-dn.rk-1'), cls: document.body.classList.contains('rk-swap')};
+    });
+    check(sw.cls && sw.up === 'rgb(5, 70, 28)' && sw.dn === 'rgb(213, 0, 0)' && sw.vol === 'rgb(229, 57, 53)' && sw.upBg === 'rgb(180, 219, 191)' && sw.dnBg === 'rgb(255, 189, 189)', `紅綠對調：最高端改綠、最低端改紅（底色同步），年化波動度的紅不變`);
+    await page.uncheck('#optSwap'); await page.waitForTimeout(200);
+    const back = await page.evaluate(() => ({up: getComputedStyle(document.querySelector('#t tbody td.rk-up')).color, cls: document.body.classList.contains('rk-swap'), S: [S.rank, S.swap]}));
+    check(!back.cls && back.up === 'rgb(213, 0, 0)' && back.S.join() === 'all,false', '取消紅綠對調後回到預設（最高端紅）');
     check(chips.length === nGlobal && chips.every(t => t === '全球') && jp === 4, `區域只有「全球」用標籤樣式（${chips.length} 檔），日本只有文字顏色（${jp} 檔）`);
     // 年度範圍：起點／終點兩個下拉選單（預設近 3 年；終點可早於今年；起點晚於終點時自動拉齊）
     const yrCols = () => page.$$eval('#t thead tr.cols th', a => a.map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(h => /^\d{4}$/.test(h)));

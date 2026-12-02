@@ -58,6 +58,10 @@ viewEl.addEventListener('change', () => {
 const issuerEl = document.getElementById('optIssuer');
 issuerEl.checked = S.issuer;
 issuerEl.addEventListener('change', () => { S.issuer = issuerEl.checked; render(); });
+const rankEl = document.getElementById('rankMode'), swapEl = document.getElementById('optSwap');   // 排名顏色：範圍（整份清單／目前篩選／關閉）與紅綠對調
+rankEl.value = S.rank; swapEl.checked = S.swap;
+rankEl.addEventListener('change', () => { S.rank = rankEl.value; render(); });
+swapEl.addEventListener('change', () => { S.swap = swapEl.checked; render(); });
 const cumEl = document.getElementById('optCum'), annEl = document.getElementById('optAnn'), ytdEl = document.getElementById('optYtd'), totEl = document.getElementById('optTot');
 cumEl.checked = S.cum; annEl.checked = S.ann; ytdEl.checked = S.ytd; totEl.checked = S.tot;
 [cumEl, annEl, ytdEl, totEl].forEach(el => el.addEventListener('change', () => {
