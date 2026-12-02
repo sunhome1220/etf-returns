@@ -96,6 +96,17 @@ const TableImage = (() => {
         }
         const al = lbl || cs.textAlign === 'center' ? 'center' : cs.textAlign === 'right' ? 'right' : 'left';
         g.textAlign = al;
+        if (inner) {   // 標籤樣式（淺底＋外框，如區域「全球」）：先畫底框再畫字
+          const ist = getComputedStyle(inner), hasBg = ist.backgroundColor !== 'rgba(0, 0, 0, 0)', hasBd = ist.borderTopStyle !== 'none';
+          if (hasBg || hasBd) {
+            const ir = inner.getBoundingClientRect();
+            const bx = ir.left - ox + PAD, by = ir.top - tr0.top - GH + top;
+            g.beginPath(); g.roundRect ? g.roundRect(bx + .5, by + .5, ir.width - 1, ir.height - 1, parseFloat(ist.borderTopLeftRadius) || 0) : g.rect(bx + .5, by + .5, ir.width - 1, ir.height - 1);
+            if (hasBg) { g.fillStyle = ist.backgroundColor; g.fill(); }
+            if (hasBd) { g.strokeStyle = ist.borderTopColor; g.lineWidth = 1; g.stroke(); }
+            g.fillStyle = tc.color;
+          }
+        }
         const tx = al === 'center' ? x + w / 2 : al === 'right' ? x + w - parseFloat(cs.paddingRight) : x + parseFloat(cs.paddingLeft);
         const lh = parseFloat(tc.fontSize) * 1.3, y0 = y + (lbl ? h - lines.length * lh - 4 : h - lines.length * lh) / 2 + lh / 2 + (lbl ? 6 : 0);
         lines.forEach((s, i) => { g.font = i === 0 && enFont ? enFont : font(tc); g.fillText(s, tx, y0 + i * lh); });
