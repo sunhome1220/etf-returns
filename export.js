@@ -108,16 +108,6 @@ const TableImage = (() => {
           }
         }
         const tx = al === 'center' ? x + w / 2 : al === 'right' ? x + w - parseFloat(cs.paddingRight) : x + parseFloat(cs.paddingLeft);
-        if (inner) {   // 漸層字（background-clip:text，color 是透明）：依文字寬度建水平漸層當填色
-          const ist = getComputedStyle(inner), stops = (ist.backgroundImage || '').startsWith('linear-gradient') && (ist.webkitBackgroundClip || ist.backgroundClip) === 'text' ? ist.backgroundImage.match(/rgba?\([^)]*\)/g) : null;
-          if (stops && stops.length > 1) {
-            g.font = font(tc);
-            const tw = g.measureText(lines[0]).width, gx = al === 'center' ? tx - tw / 2 : al === 'right' ? tx - tw : tx;
-            const gr = g.createLinearGradient(gx, 0, gx + tw, 0);
-            stops.forEach((c, i) => gr.addColorStop(i / (stops.length - 1), c));
-            g.fillStyle = gr;
-          }
-        }
         const lh = parseFloat(tc.fontSize) * 1.3, y0 = y + (lbl ? h - lines.length * lh - 4 : h - lines.length * lh) / 2 + lh / 2 + (lbl ? 6 : 0);
         lines.forEach((s, i) => { g.font = i === 0 && enFont ? enFont : font(tc); g.fillText(s, tx, y0 + i * lh); });
       }

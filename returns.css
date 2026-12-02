@@ -85,8 +85,8 @@ th.yr, td.yr { width:5em; min-width:5em; }   /* 各年度欄寬一致 */
 .tg2 { font-size:.9em; } .tsep { color:#999; font-size:.9em; }   /* 第二、三個類別小一點；頓號灰色 */
 td.tsm { font-size:.86em; }   /* 類別文字超過兩個字（多類別或較長的名稱）縮小一級；匯出圖片依計算後的字型畫，同步縮小 */
 .pop .mode { gap:10px; } .pop .mode label { padding:0; flex:none; }
-.r-美國 { color:#1f4fbf; font-weight:600; } .r-陸港 { color:#c0392b; font-weight:600; } .r-日本 { color:#d1103f; font-weight:600; }   /* 日本：取自國旗的紅（比陸港偏洋紅） */
-.grad-kr { font-weight:600; background:linear-gradient(90deg,#cd2e3a,#0047a0); -webkit-background-clip:text; background-clip:text; color:transparent; }   /* 區域「韓國」：紅→藍漸層字（太極的紅、藍）；匯出圖片由 export.js 另外畫漸層 */
+.r-美國 { color:#1f4fbf; font-weight:600; } .r-日本 { color:#1a2d6e; font-weight:600; } .r-韓國 { color:#cd2e3a; font-weight:600; } .r-陸港 { color:#de2910; font-weight:600; }
+/* 區域文字色：美國＝藍、日本＝勝色（足球代表隊的深靛藍）、韓國＝韓國國旗的紅、陸港＝中國國旗的紅（比韓國偏橘）；全球是淡藍圓角標籤（.chip），其餘區域一般黑字 */
 .chip { display:inline-block; padding:0 12px; border:1px solid #8fb8e3; border-radius:11px; background:#e6f1fc; color:#25578f; line-height:1.35; }   /* 區域「全球」：淡藍圓角標籤（地球），其他區域只用文字顏色 */
 .m-美股 { color:#1f4fbf; font-weight:600; } .m-英股 { color:#c0392b; font-weight:600; }   /* 掛牌市場：台股維持一般顏色 */
 .div { color:#1f4fbf; }
