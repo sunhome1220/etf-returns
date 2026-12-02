@@ -112,6 +112,14 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     check(grid.collapse === 'separate' && grid.rights.join() === '1px' && grid.bottoms.join() === '1px' && grid.tops.join() === '0px' && grid.left === '1px' && grid.still === 'none' && (!grid.canScroll || (grid.hs && grid.moved !== 'none')),
       `框線一致（每格右、下各 1px，最左欄補左）；名稱欄陰影只在往右捲動時出現（靜止：${grid.still}）`);
+    // 匯出圖片的主標題依區域、類別篩選自動組
+    const titles = await page.evaluate(() => {
+      const run = (reg, cat, and, q = '') => { S.filters = {}; if (reg) S.filters['區'] = {vals: reg}; if (cat) S.filters['類'] = {vals: cat, and}; document.getElementById('q').value = q; const t = exportTitle(); S.filters = {}; document.getElementById('q').value = ''; return t; };
+      return [run(), run(null, ['槓桿']), run(['美國'], ['債券']), run(null, ['市值', '債券']), run(null, ['個股']), run(['日本']), run(null, ['主動', '高息'], true), run(null, null, false, '輝達'),
+        run(['台灣', '美國'], ['市值', '債券']), run(null, ['個股', '槓桿']), run(null, ['加密貨幣', '報酬指數', '加權指數'])];
+    });
+    check(JSON.stringify(titles) === JSON.stringify(['ETF 含息報酬率', '槓桿型 ETF 含息報酬率', '美國債券型 ETF 含息報酬率', '市值、債券 ETF 含息報酬率', '個股 含息報酬率', '日本 ETF 含息報酬率', '主動＋高息 ETF 含息報酬率', '「輝達」含息報酬率', '自訂篩選 ETF 含息報酬率', '個股、槓桿 含息報酬率', '自訂篩選 ETF 含息報酬率']),
+      `匯出圖片主標題依篩選自動組：${titles.join('／')}`);
     // 類別欄只顯示第一個類別（完整類別在 title），資料與篩選不變
     const catCells = await page.evaluate(() => {
       const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('類別'), ki = hs.indexOf('代碼');
