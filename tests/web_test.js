@@ -85,6 +85,16 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       check(f[0] === '個股' && f[1] >= 7, `舊的類別篩選（個股-科、個股-穩）轉成「個股」：${f[0]}，顯示 ${f[1]} 檔`);
       await old2.close();
     }
+    // 槓桿跟原型（選項，預設關）：類別篩選時，槓桿／反一要連原型一起勾才顯示
+    const follow = await page.evaluate(() => {
+      const shown = () => { const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('代碼'); return new Set([...document.querySelectorAll('#t tbody tr')].map(tr => tr.cells[ci].textContent.trim())); };
+      const run = (vals, follow) => { S.filters.類 = {vals}; S.follow = follow; render(); const s = shown(); return ['TMF', 'QLD', 'TLT', 'SOXL', 'QQQ'].filter(c => s.has(c)).join(','); };
+      const out = {off: run(['槓桿', '債券'], false), on: run(['槓桿', '債券'], true), onOnly: run(['槓桿'], true), onMkt: run(['槓桿', '市值'], true), onBond: run(['債券'], true), offOnly: run(['槓桿'], false)};
+      delete S.filters.類; S.follow = false; render();
+      return out;
+    });
+    check(follow.off === 'TMF,QLD,TLT,SOXL' && follow.on === 'TMF,TLT' && follow.onOnly === '' && follow.onMkt === 'QLD,QQQ' && follow.onBond === 'TLT' && follow.offOnly === 'TMF,QLD,SOXL',
+      `槓桿跟原型：關閉時槓桿全顯示（${follow.off}）；開啟後勾槓桿＋債券只留 ${follow.on}、只勾槓桿 ${JSON.stringify(follow.onOnly)}、槓桿＋市值 ${follow.onMkt}`);
     // 排名上色：各欄最高 1/5 粗體紅（rk-up）、最低 1/5 墨綠（rk-dn）；回撤、距高點只標最差，距低點只標最高
     const rankCol = name => page.$$eval('#t tbody tr', (trs, name) => {
       const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf(name);

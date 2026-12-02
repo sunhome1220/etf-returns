@@ -179,6 +179,9 @@ class StocksCsv(unittest.TestCase):
             self.assertTrue(1 <= len(tags) <= 3, r["代碼"])
             self.assertLessEqual(set(tags), known, r["代碼"])
             self.assertTrue(r["名稱"], r["代碼"] + " 名稱空白")
+            if tags[0] in ("槓桿", "反一"):   # 槓桿／反一的第二個類別一律是原型（「槓桿跟原型」篩選要靠它）
+                self.assertEqual(len(tags), 2, r["代碼"] + " 槓桿型要有原型")
+                self.assertIn(tags[1], {"市值", "主題", "個股", "債券"}, r["代碼"])
 
 
 class Compare(unittest.TestCase):

@@ -35,6 +35,8 @@ function passFilter(r, c, f) {
   if (f.vals && c.tags) {   // 類別：預設任一符合（聯集），and＝勾選的都要有（交集）
     const ts = tagsOf(r);
     if (f.and ? !f.vals.every(t => ts.includes(t)) : !ts.some(t => f.vals.includes(t))) return false;
+    // 「槓桿跟原型」（選項，預設關）：槓桿／反一的第二個類別是它的原型（市值、債券…），要「槓桿」和原型都勾了才顯示
+    if (S.follow && (ts[0] === '槓桿' || ts[0] === '反一') && ts[1] && !(f.vals.includes(ts[0]) && f.vals.includes(ts[1]))) return false;
   } else if (f.vals && !f.vals.includes(v.text)) return false;
   if (f.min != null && (v.sort == null || v.sort < f.min)) return false;
   if (f.max != null && (v.sort == null || v.sort > f.max)) return false;

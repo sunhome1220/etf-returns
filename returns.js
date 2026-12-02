@@ -58,6 +58,9 @@ viewEl.addEventListener('change', () => {
 const issuerEl = document.getElementById('optIssuer');
 issuerEl.checked = S.issuer;
 issuerEl.addEventListener('change', () => { S.issuer = issuerEl.checked; render(); });
+const followEl = document.getElementById('optFollow');   // 槓桿跟原型（類別篩選用）
+followEl.checked = S.follow;
+followEl.addEventListener('change', () => { S.follow = followEl.checked; render(); });
 const rankEl = document.getElementById('rankMode'), swapEl = document.getElementById('optSwap');   // 排名顏色：範圍（整份清單／目前篩選／關閉）與紅綠對調
 rankEl.value = S.rank; swapEl.checked = S.swap;
 rankEl.addEventListener('change', () => { S.rank = rankEl.value; render(); });
