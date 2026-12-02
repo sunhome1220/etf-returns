@@ -9,7 +9,7 @@
 | `stocks.csv` | 預設清單。欄位：區,類,代碼,名稱,除息,Yahoo代號,成立 |
 | `build.py` | 排程執行：抓 Yahoo（缺歷史時改用證交所）算報酬率，輸出 `returns.html`，已結束年度記在 `history.json` |
 | `template.html` | 報酬率頁的版面（兩頁共用）；`build.py` 依頁面設定 `PAGES` 把標題、頁面設定（`/*PAGE*/`）、資料（`/*DATA*/null`）、代理網址（`/*PROXY*/`）填進去，產生 `returns.html` 與 `vt.html` |
-| `returns.js` / `returns.css` | 報酬率頁與 VT 頁共用的程式與樣式（改這兩個檔就好，不用動 HTML；頁面差異由 `PAGE` 設定決定：狀態 key、是否有自訂追蹤清單、預設排序、權重欄、匯出標題） |
+| `returns-state.js` → `returns-table.js` → `returns-ui.js` → `returns-calc.js` → `returns-live.js` → `returns.js` / `returns.css` | 報酬率頁與 VT 頁共用的程式（一般 script，依這個順序載入、共用全域；改這些檔就好，不用動 HTML）與樣式。state＝資料、欄位定義、狀態 `S`；table＝篩選、表頭、名稱顯示、表身；ui＝彈出選單、事件、字體、匯出圖片；calc＝近期報酬率、風險指標、Yahoo 日K解析、自訂項目計算；live＝即時報價更新與輪詢；returns.js＝自訂追蹤清單、選項事件接線、啟動。頁面差異由 `PAGE` 設定決定：狀態 key、是否有自訂追蹤清單、預設排序、權重欄、匯出標題 |
 | `market.js` | 報酬率頁與主動型比較頁共用：資料代理網址、證交所即時報價（`MK.mis`）、ETF 淨值（`MK.etfNav`）、日期推算（`MK.periodTarget`） |
 | `export.js` | 各頁共用的「匯出圖片」（`TableImage.exportTable`）：表格畫成 PNG，排序欄底色與 ▼／▲、說明、圖示 |
 | `returns.html` / `vt.html` | 產生出來的頁面（版面＋資料），由排程或 `python3 build.py --html-only` 產生，不要手改 |
@@ -30,9 +30,9 @@
   - 名稱可留空：台股會自動用證交所中文簡稱，其他用 Yahoo 名稱；確認後再把名稱寫回 CSV（「我的追蹤清單」頁直接讀 CSV）。
   - 「除息」「成立」欄有填就以填的為準（Yahoo 台股歷史只到 2000／2008 年，舊標的的成立年要手動填）。
   - 含逗號的值（如 `1,4,7,10`）要加引號；用 Python `csv` 模組改，不要手打。
-- **兩頁都有的功能寫成共用**（`market.js`、`export.js`、`returns.js`），不要各寫一份；新增頁面時在 `build.py` 的 `PAGES`、`NAVS` 加設定，並更新各頁導覽、`sw.js`、`update.yml` 的提交清單。
+- **兩頁都有的功能寫成共用**（`market.js`、`export.js`、`returns-*.js`），不要各寫一份；新增頁面時在 `build.py` 的 `PAGES`、`NAVS` 加設定，並更新各頁導覽、`sw.js`、`update.yml` 的提交清單。
 - **改了 `template.html` 或任何 js／css（含 `app.js`）後執行 `python3 build.py --html-only`**：用現有資料重新產生 `returns.html`，並更新各頁引用的版本號（`xxx.js?v=雜湊`），瀏覽器才會抓新程式。
-- 兩種報酬率：`v`＝股息再投入（還原價），`s`＝股息不再投入（預設）。新增計算時兩種都要算，Python（`build.py`）與瀏覽器（`returns.js` 的 `analyzeJS`／`liveQuote`／`riskStats`／`recentReturns`）邏輯要一致；在 `tests/fixtures/calc_cases.json` 加案例（預期值用 Python 算），網頁測試會比對兩邊結果。
+- 兩種報酬率：`v`＝股息再投入（還原價），`s`＝股息不再投入（預設）。新增計算時兩種都要算，Python（`build.py`）與瀏覽器（`returns-calc.js` 的 `analyzeJS`／`riskStats`／`recentReturns`、`returns-live.js` 的 `liveQuote`）邏輯要一致；在 `tests/fixtures/calc_cases.json` 加案例（預期值用 Python 算），網頁測試會比對兩邊結果。
 - 手機寬度（< 600px）要能一打開就看到報酬率欄；新增欄位時考慮手機預設隱藏（`MOBILE_HIDDEN`）。
 
 ## 程式規模與重構
