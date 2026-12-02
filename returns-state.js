@@ -100,6 +100,7 @@ S.calc = S.calc || 'simple';        // 'simple' 股息不再投入（預設）| 
 S.dec = S.dec === 2 ? 2 : 1;        // 小數位數，預設 1 位
 S.view = S.view === 'recent' ? 'recent' : 'year';   // 'year' 各年度 | 'recent' 近期
 S.cum = !!S.cum; S.ann = !!S.ann;    // 近期是否顯示近三年／近五年的累積、年化（預設不顯示，避免太寬）
+S.follow = !!S.follow;                // 類別篩選時「槓桿跟原型」：槓桿／反一要連同它的原型類別（第二個類別）一起勾才顯示（預設關）
 S.rank = ['off', 'all', 'view'].includes(S.rank) ? S.rank : 'all';   // 排名顏色的範圍：all 整份清單（預設）、view 目前篩選的結果、off 關閉
 S.swap = !!S.swap;                   // 排名顏色紅綠對調（預設紅＝最高、綠＝最低；對調後綠＝最高、紅＝最低）
 S.issuer = !!S.issuer;                // 名稱是否顯示英文發行商（Vanguard、ProShares…），預設不顯示；滑鼠移上去仍顯示全名
