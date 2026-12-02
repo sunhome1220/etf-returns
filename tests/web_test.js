@@ -100,6 +100,18 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     check(wrapRes.joined && wrapRes.badWide === 0 && wrapRes.badNarrow === 0 && wrapRes.endPunct && wrapRes.para.join('|') === '甲乙|丙' && wrapRes.longTok.length === 3 && wrapRes.longTok.every(s => s.length <= 10)
       && wrapRes.noEllipsis && wrapRes.noSplit && wrapRes.noOrphan && wrapRes.sub.length >= 2 && wrapRes.sub.every(l => [...l].length <= 40), `匯出圖片文字折行：依標點斷行（${wrapRes.lines.length} 行）、避頭尾、段落分行、副標題折成 ${wrapRes.sub.length} 行不截斷`);
+    // 框線：每格只畫右邊與下邊（最左欄補左邊），粗細一致；固定的名稱欄只有往右捲動時才有陰影
+    const grid = await page.evaluate(async () => {
+      const tb = document.querySelector('#t'), wrap = tb.parentElement, tr = tb.tBodies[0].rows[1], cs = el => getComputedStyle(el);
+      const rights = [...tr.cells].map(td => cs(td).borderRightWidth), bottoms = [...tr.cells].map(td => cs(td).borderBottomWidth), tops = [...tr.cells].map(td => cs(td).borderTopWidth);
+      const stk = tr.querySelector('td.stk');
+      wrap.scrollLeft = 0; wrap.dispatchEvent(new Event('scroll')); const still = cs(stk).boxShadow;
+      wrap.scrollLeft = 40; wrap.dispatchEvent(new Event('scroll')); const moved = cs(stk).boxShadow; const hs = wrap.classList.contains('hs');
+      wrap.scrollLeft = 0; wrap.dispatchEvent(new Event('scroll'));
+      return {collapse: cs(tb).borderCollapse, rights: [...new Set(rights)], bottoms: [...new Set(bottoms)], tops: [...new Set(tops)], left: cs(tr.cells[0]).borderLeftWidth, still, moved, hs, canScroll: wrap.scrollWidth > wrap.clientWidth};
+    });
+    check(grid.collapse === 'separate' && grid.rights.join() === '1px' && grid.bottoms.join() === '1px' && grid.tops.join() === '0px' && grid.left === '1px' && grid.still === 'none' && (!grid.canScroll || (grid.hs && grid.moved !== 'none')),
+      `框線一致（每格右、下各 1px，最左欄補左）；名稱欄陰影只在往右捲動時出現（靜止：${grid.still}）`);
     // 類別欄只顯示第一個類別（完整類別在 title），資料與篩選不變
     const catCells = await page.evaluate(() => {
       const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('類別'), ki = hs.indexOf('代碼');

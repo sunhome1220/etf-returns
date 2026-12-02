@@ -40,18 +40,23 @@ body.collapsed .wrap { max-height:calc(100vh - 60px); }
   .nm.wrap { font-size:.86em; max-width:none; min-width:0; white-space:nowrap; overflow:visible; }
 }
 .tag { margin-left:6px; font-size:11px; color:#2c7a3f; border:1px solid #2c7a3f; border-radius:3px; padding:0 3px; }
-table { border-collapse:collapse; white-space:nowrap; }
+/* 框線：每格只畫右邊與下邊（最左欄、表頭列再補左、上），用 separate 模式——collapse 模式下固定欄（sticky）的框線瀏覽器不會畫，過去只好用陰影補，結果名稱欄兩側變雙線、粗細不一 */
+table { border-collapse:separate; border-spacing:0; white-space:nowrap; }
 /* 表格字級：預設 13px（手機 12px），可用標題旁 A−／A＋ 調整（--fz） */
 :root { --tbase:13px; --fz:0px; }
 #t { font-size:calc(var(--tbase) + var(--fz)); }
-th, td { border:1px solid var(--bd); padding:3px 8px; }
+th, td { border:solid var(--bd); border-width:0 1px 1px 0; padding:3px 8px; }
+th:first-child, td:first-child { border-left-width:1px; }
+thead tr.cols th, thead tr.group th.grp { border-top-width:1px; }
+thead tr.group th.grp { border-bottom-width:0; }   /* 群組列與欄名列之間只留欄名列的上框線，不要變兩條 */
 .fzb { margin-left:6px; display:inline-flex; vertical-align:middle; }
 .fzb button { padding:0 7px; border:1px solid #bbb; background:#fafafa; cursor:pointer; font:inherit; font-size:12px; font-weight:normal; line-height:20px; }
 .fzb button:first-child { border-radius:4px 0 0 4px; } .fzb button:last-child { border-radius:0 4px 4px 0; border-left:none; }
 .fzb button:disabled { opacity:.4; cursor:default; }
 thead th { background:var(--hd); position:sticky; top:0; z-index:2; font-weight:600; }
-/* 名稱欄固定在左側：左右捲動時仍看得到是哪一檔（框線用陰影畫，sticky 儲存格的框線瀏覽器不會畫） */
-.stk { position:sticky; left:0; z-index:1; box-shadow:inset 1px 0 var(--bd), inset -1px 0 var(--bd), 3px 0 4px -3px rgba(0,0,0,.25); }
+/* 名稱欄固定在左側：左右捲動時仍看得到是哪一檔（框線就是儲存格自己的框線，右側加一點陰影表示它浮在上面） */
+.stk { position:sticky; left:0; z-index:1; }
+.hs .stk { box-shadow:3px 0 4px -3px rgba(0,0,0,.25); }   /* 往右捲動、名稱欄浮在其他欄上面時才加陰影；沒捲動時所有格線一致 */
 thead th.stk { z-index:3; }
 thead tr.group th { background:#fff; top:0; color:#555; font-weight:normal; }
 /* 群組標題可換行、算法小一級：只選一兩個年度時不會把年度欄撐寬 */
