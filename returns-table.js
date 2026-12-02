@@ -131,8 +131,8 @@ function cell(c, r) {
     case '代碼': return `<td>${esc(v.text)}</td>`;
     case 'wt': return `<td class="r">${v.sort == null ? '' : v.text}</td>`;   // 權重不是報酬，不上漲跌色
     case 'divYtd': return `<td class="r div">${v.sort == null ? '' : v.text}</td>`;
-    case 'vol': {   // 波動度不是報酬，不上漲跌色；整份清單最高的 1/5 標紅（粗體）、最低的 1/5 標綠
-      const cut = v.sort == null ? null : quintileCuts(c), band = cut ? (v.sort >= cut.hi ? ' vol-hi' + (v.sort === cut.max ? ' rk-1' : '') : v.sort <= cut.lo ? ' vol-lo' + (v.sort === cut.min ? ' rk-1' : '') : '') : '';
+    case 'vol': {   // 波動度不是報酬，不上漲跌色；整份清單最高的 1/5 標紅（粗體），第一名再加淡紅底。波動度低不是壞事，不另外標色
+      const cut = v.sort == null ? null : quintileCuts(c), band = cut && v.sort >= cut.hi ? ' vol-hi' + (v.sort === cut.max ? ' rk-1' : '') : '';
       return `<td class="r yr${band}">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;
     }
     case 'since': return `<td class="c"${r.since ? ` title="${r.since}"` : ''}>${r.since ? v.text : ''}</td>`;
