@@ -83,6 +83,21 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
         && (!r.up || !r.dn || r.upMin >= r.dnMax) && (!r.up || r.upC === 'rgb(213, 0, 0)|700') && (!r.dn || r.dnC === 'rgb(5, 70, 28)|600');
       check(ok, `排名上色「${name}」：紅 ${r && r.up}／墨綠 ${r && r.dn}／${r && r.n} 檔`);
     }
+    // 優、劣的第一名：每欄最高／最低那一格（rk-1）再加底色
+    const first = name => page.$$eval('#t tbody tr', (trs, name) => {
+      const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf(name);
+      const cells = trs.map(tr => tr.cells[ci]).filter(td => /%$/.test(td.textContent)), vals = cells.map(td => parseFloat(td.textContent));
+      const f = cells.filter(td => td.className.includes('rk-1'));
+      return {max: Math.max(...vals), min: Math.min(...vals), items: f.map(td => [parseFloat(td.textContent), td.className, getComputedStyle(td).backgroundColor])};
+    }, name);
+    for (const [name, wantUp, wantDn] of [['2026', 1, 1], ['近一年最大回撤', 0, 1], ['距52週低點', 1, 0], ['年化波動度', 1, 1]]) {
+      const r = await first(name);
+      const ups = r.items.filter(([v, c]) => v === r.max), dns = r.items.filter(([v, c]) => v === r.min);
+      const ok = (wantUp ? ups.length >= 1 && ups.every(([, , bg]) => bg === 'rgb(255, 214, 214)') : ups.length === 0)
+        && (wantDn ? dns.length >= 1 && dns.every(([, , bg]) => bg === 'rgb(207, 232, 213)') : dns.length === 0)
+        && r.items.length === ups.length + dns.length;
+      check(ok, `優、劣的第一名加底色「${name}」：最高 ${ups.length} 格淡紅、最低 ${dns.length} 格淡綠`);
+    }
     await page.selectOption('#view', 'recent'); await page.waitForTimeout(300);
     for (const name of ['近一年', '近三月']) {
       const r = await rankCol(name);

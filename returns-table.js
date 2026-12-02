@@ -132,7 +132,7 @@ function cell(c, r) {
     case 'wt': return `<td class="r">${v.sort == null ? '' : v.text}</td>`;   // 權重不是報酬，不上漲跌色
     case 'divYtd': return `<td class="r div">${v.sort == null ? '' : v.text}</td>`;
     case 'vol': {   // 波動度不是報酬，不上漲跌色；整份清單最高的 1/5 標紅（粗體）、最低的 1/5 標綠
-      const cut = v.sort == null ? null : quintileCuts(c), band = cut ? (v.sort >= cut.hi ? ' vol-hi' : v.sort <= cut.lo ? ' vol-lo' : '') : '';
+      const cut = v.sort == null ? null : quintileCuts(c), band = cut ? (v.sort >= cut.hi ? ' vol-hi' + (v.sort === cut.max ? ' rk-1' : '') : v.sort <= cut.lo ? ' vol-lo' + (v.sort === cut.min ? ' rk-1' : '') : '') : '';
       return `<td class="r yr${band}">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;
     }
     case 'since': return `<td class="c"${r.since ? ` title="${r.since}"` : ''}>${r.since ? v.text : ''}</td>`;
@@ -156,7 +156,7 @@ let cutCache = {};
 function quintileCuts(c) {
   if (!cutCache[c.k]) {
     const vs = BASE.map(r => c.get(r).sort).filter(x => x != null).sort((a, b) => a - b), n = vs.length;
-    cutCache[c.k] = n ? {hi:vs[Math.min(n - 1, Math.floor(n * 0.8))], lo:vs[Math.max(0, Math.ceil(n * 0.2) - 1)]} : {hi:Infinity, lo:-Infinity};
+    cutCache[c.k] = n ? {hi:vs[Math.min(n - 1, Math.floor(n * 0.8))], lo:vs[Math.max(0, Math.ceil(n * 0.2) - 1)], max:vs[n - 1], min:vs[0]} : {hi:Infinity, lo:-Infinity, max:null, min:null};   // max／min＝第一名（最高、最低）
   }
   return cutCache[c.k];
 }
@@ -166,7 +166,7 @@ function rankClass(c, v) {
   const rule = v.sort == null ? null : rankRule(c);
   if (!rule) return '';
   const cut = quintileCuts(c);
-  return rule.up && v.sort >= cut.hi ? 'rk-up' : rule.dn && v.sort <= cut.lo ? 'rk-dn' : '';
+  return rule.up && v.sort >= cut.hi ? 'rk-up' + (v.sort === cut.max ? ' rk-1' : '') : rule.dn && v.sort <= cut.lo ? 'rk-dn' + (v.sort === cut.min ? ' rk-1' : '') : '';   // rk-1：該端的第一名，再加底色
 }
 function body() {
   cutCache = {};
