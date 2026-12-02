@@ -132,7 +132,7 @@ function cell(c, r) {
     case 'wt': return `<td class="r">${v.sort == null ? '' : v.text}</td>`;   // 權重不是報酬，不上漲跌色
     case 'divYtd': return `<td class="r div">${v.sort == null ? '' : v.text}</td>`;
     case 'vol': {   // 波動度不是報酬，不上漲跌色；整份清單最高的 1/5 標紅（粗體），前三名再加由深到淺的淡紅底。波動度低不是壞事，不另外標色
-      const cut = v.sort == null ? null : quintileCuts(c), band = cut && v.sort >= cut.hi ? ' vol-hi' + rkN(cut.top, v.sort) : '';
+      const cut = v.sort == null || S.rank === 'off' ? null : quintileCuts(c), band = cut && v.sort >= cut.hi ? ' vol-hi' + rkN(cut.top, v.sort) : '';
       return `<td class="r yr${band}">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;
     }
     case 'since': return `<td class="c"${r.since ? ` title="${r.since}"` : ''}>${r.since ? v.text : ''}</td>`;
@@ -152,12 +152,12 @@ function cell(c, r) {
 const sortCol = () => colByKey[S.sortKey] && inView(colByKey[S.sortKey]) ? colByKey[S.sortKey] : colByKey[defaultSort()];
 // 排名上色：各欄用整份預設清單（有數值的）的百分位數當門檻——第 80 百分位以上＝最高 1/5、第 20 百分位以下＝最低 1/5；
 // 門檻固定、不受篩選影響，每次繪製重算一次（切換算法、年度範圍、近期選項後的值也跟著變）
-let cutCache = {};
+let cutCache = {}, rankRows = null;   // rankRows：目前表格顯示的列（排名範圍選「目前篩選」時用）
 function quintileCuts(c) {
   if (!cutCache[c.k]) {
-    const vs = BASE.map(r => c.get(r).sort).filter(x => x != null).sort((a, b) => a - b), n = vs.length;
+    const vs = (S.rank === 'view' && rankRows ? rankRows : BASE).map(r => c.get(r).sort).filter(x => x != null).sort((a, b) => a - b), n = vs.length;
     const d = [...new Set(vs)];   // 不重複的值：前三名（並列算同一名）
-    cutCache[c.k] = n ? {hi:vs[Math.min(n - 1, Math.floor(n * 0.8))], lo:vs[Math.max(0, Math.ceil(n * 0.2) - 1)], top:d.slice(-3).reverse(), bot:d.slice(0, 3)} : {hi:Infinity, lo:-Infinity, top:[], bot:[]};   // top／bot＝最高、最低的前三名
+    cutCache[c.k] = n >= 5 ? {hi:vs[Math.min(n - 1, Math.floor(n * 0.8))], lo:vs[Math.max(0, Math.ceil(n * 0.2) - 1)], top:d.slice(-3).reverse(), bot:d.slice(0, 3)} : {hi:Infinity, lo:-Infinity, top:[], bot:[]};   // top／bot＝最高、最低的前三名
   }
   return cutCache[c.k];
 }
@@ -165,7 +165,7 @@ function quintileCuts(c) {
 const rankRule = c => c.year || c.period || c.ytot ? {up:1, dn:1} : c.k === 'lo52' ? {up:1} : ['hi52', 'mdd1', 'mdd3'].includes(c.k) ? {dn:1} : null;
 const rkN = (list, x) => { const i = list.indexOf(x); return i >= 0 ? ' rk-' + (i + 1) : ''; };   // rk-1／2／3：該端的第一、二、三名，再加由深到淺的底色
 function rankClass(c, v) {
-  const rule = v.sort == null ? null : rankRule(c);
+  const rule = v.sort == null || S.rank === 'off' ? null : rankRule(c);
   if (!rule) return '';
   const cut = quintileCuts(c);
   return rule.up && v.sort >= cut.hi ? 'rk-up' + rkN(cut.top, v.sort) : rule.dn && v.sort <= cut.lo ? 'rk-dn' + rkN(cut.bot, v.sort) : '';
@@ -174,6 +174,8 @@ function body() {
   cutCache = {};
   const sc = sortCol();
   const rows = filtered().sort(cmp(sc, S.sortDir));
+  rankRows = rows;
+  document.body.classList.toggle('rk-swap', S.swap);
   document.getElementById('yFrom').value = S.yFrom; document.getElementById('yTo').value = S.yTo;
   const sf = S.filters.since || {};
   for (const [id, k] of [['sinceMin', 'min'], ['sinceMax', 'max']]) {

@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ETF報酬率">
 <title>VT 前 10 大成份股</title>
-<link rel="stylesheet" href="returns.css?v=808f223e">
+<link rel="stylesheet" href="returns.css?v=14c9f8d9">
 </head>
 <body>
 <h1><a href="./" class="home" title="回首頁">投資工具</a> › VT 前 10 大成份股
@@ -30,6 +30,8 @@
   <span class="mktf" id="mktf" title="只看某幾種掛牌市場（全勾＝全部顯示；與「掛牌市場」欄的篩選相同）"></span>
   <select id="method" title="報酬率算法（說明見頁面最下方）"><option value="simple">股息不再投入</option><option value="tr">股息再投入</option></select>
   <select id="dec" title="數字的小數位數（全部欄位一起變動）"><option value="1">小數 1 位</option><option value="2">小數 2 位</option></select>
+  <select id="rankMode" title="排名顏色：各欄最高／最低 1/5 與前三名底色。範圍可選整份預設清單，或只看目前篩選、搜尋出來的列；也可以關閉"><option value="all">排名顏色：整份清單</option><option value="view">排名顏色：目前篩選</option><option value="off">排名顏色：關閉</option></select>
+  <label class="issuer" title="排名顏色的紅、綠對調（紅＝最低、綠＝最高）；年化波動度的紅色（波動大）不變"><input type="checkbox" id="optSwap">紅綠對調</label>
   <label class="issuer" title="名稱前面的英文發行商（Vanguard、ProShares、Invesco、iShares…）；不勾選時只顯示品名，滑鼠移到名稱上仍會顯示全名"><input type="checkbox" id="optIssuer">顯示發行商</label>
   <input id="q" type="search" placeholder="搜尋代碼 / 名稱">
   <button id="colBtn">欄位</button>
@@ -76,7 +78,7 @@
     <summary>近期報酬率怎麼算</summary>
     <div class="body">
   <ul>
-    <li><b>排名顏色</b>：各報酬率欄（各年度、近期、期間總報酬），預設清單中該欄<b>最高的 1/5 標粗體紅色</b>、<b>最低的 1/5 標墨綠色</b>；距 52 週高點、近一年／近三年最大回撤只標最差的 1/5（墨綠），距 52 週低點只標離低點最遠的 1/5（粗體紅）。每欄各自用整份清單排名，不受篩選影響；各欄最高、最低的<b>前三名</b>再加淡紅／淡綠底色（第一名最深，依序變淡）；其餘依正負上色（粉紅＝漲、綠＝跌、藍＝漲不到 10%）。</li>
+    <li><b>排名顏色</b>：各報酬率欄（各年度、近期、期間總報酬），預設清單中該欄<b>最高的 1/5 標粗體紅色</b>、<b>最低的 1/5 標墨綠色</b>；距 52 週高點、近一年／近三年最大回撤只標最差的 1/5（墨綠），距 52 週低點只標離低點最遠的 1/5（粗體紅）。每欄各自排名，範圍預設為整份預設清單（篩選、搜尋時顏色不變），也可在查詢選項改成「目前篩選」（只在篩選出來的列之間排名，少於 5 列不標色）或關閉，另有「紅綠對調」；各欄最高、最低的<b>前三名</b>再加淡紅／淡綠底色（第一名最深，依序變淡）；其餘依正負上色（粉紅＝漲、綠＝跌、藍＝漲不到 10%）。</li>
     <li><b>期間總報酬</b>：「年度範圍」旁勾選「期間總報酬」，各年度會多一欄所選範圍的累積報酬率（各年度報酬率連乘：(1＋第一年)×(1＋第二年)×…−1），預設不顯示；範圍內有尚未上市的年度時只算有資料的年度，數字用斜體並在滑鼠移上去時說明。</li>
     <li>上方選單切換「各年度／近期」。近期包含近一週、近一月、近三月、近半年、近一年；勾選「今年」會在最前面多一欄今年初至今的報酬率（與各年度的今年欄相同）；近三年、近五年的累積與年化報酬率在「近三／五年」勾選後才顯示（預設不顯示，避免表格太寬）。</li>
     <li><b>起點</b>：以最新收盤日往回推 7 天或 1／3／6／12／36／60 個月（日曆日），取那一天收盤；那天沒開盤就取之前最後一個交易日。例如最新收盤日是 10/28，近一月的起點就是 9/28（或之前最後一個交易日）。</li>
@@ -130,12 +132,12 @@ const PROXY = "https://etf.sunhome1220.workers.dev";
 </script>
 <script src="market.js?v=5d00b433"></script>
 <script src="export.js?v=6a432dc9"></script>
-<script src="returns-state.js?v=927190d0"></script>
-<script src="returns-table.js?v=4676b5b3"></script>
+<script src="returns-state.js?v=8e17733a"></script>
+<script src="returns-table.js?v=1acb1d1a"></script>
 <script src="returns-ui.js?v=535f04b7"></script>
 <script src="returns-calc.js?v=3d687adc"></script>
 <script src="returns-live.js?v=de4350b2"></script>
-<script src="returns.js?v=f7729b3f"></script>
-<script src="app.js?v=9f388d4c"></script>
+<script src="returns.js?v=1ad7ba0c"></script>
+<script src="app.js?v=07150997"></script>
 </body>
 </html>
