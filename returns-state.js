@@ -8,7 +8,8 @@ const fmtNum = v => v >= 10000 ? v.toLocaleString('en-US', {minimumFractionDigit
 const fmtPct = v => v.toFixed(S.dec) + '%';
 
 // 類別可以有多個（最多 3 個，以「、」分隔），第一個是主要類別（顏色、排序依它）
-const tagsOf = r => String(r.類 || '').split(/[、,，/／]/).map(s => s.trim()).filter(Boolean);
+const OLD_TAG = {'個股-科':'個股', '個股-穩':'個股', '指數':'市值'};   // 舊類別名稱（已併入新名稱）：瀏覽器裡存的篩選、自訂項目也跟著對應
+const tagsOf = r => [...new Set(String(r.類 || '').split(/[、,，/／]/).map(s => s.trim()).filter(Boolean).map(t => OLD_TAG[t] || t))];
 const pickV = x => S.calc === 'simple' && x.s != null ? x.s : x.v;   // 指數等沒有 s 的沿用 v
 // 成立前的年度：前一年寫「2025年成立」、更早寫「尚未成立」（舊格式「25年5月成立」「-未成立」一併轉換）
 const noteText = n => n === '-未成立' ? '尚未成立' : n.replace(/^(\d{2})年\d+月成立$/, '20$1年成立');
@@ -79,7 +80,7 @@ const S = load() || {};
 S.sortKey = S.sortKey || PAGE.sort || 'y' + years[0];
 S.sortDir = S.sortDir || -1;
 S.filters = S.filters || {};      // k -> {vals:[允許的文字] | null, min, max}；類別另有 and（true＝都要符合）
-if (S.filters.類 && S.filters.類.vals) S.filters.類.vals = [...new Set(S.filters.類.vals.map(t => t === '指數' ? '市值' : t))];   // 「指數」已併入「市值」
+if (S.filters.類 && S.filters.類.vals) S.filters.類.vals = [...new Set(S.filters.類.vals.map(t => OLD_TAG[t] || t))];   // 舊類別名稱（指數→市值、個股-科／個股-穩→個股）
 S.picked = S.picked || [];        // 勾選的代碼
 delete S.mode;                    // 「只看／隱藏勾選」已移除
 S.hiddenCols = S.hiddenCols || [];
