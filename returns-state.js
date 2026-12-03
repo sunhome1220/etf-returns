@@ -22,7 +22,7 @@ function yearValue(r, y) {
 }
 const PERIODS = [['w1', '近一週'], ['m1', '近一月'], ['m3', '近三月'], ['m6', '近半年'], ['y1', '近一年'],
   ['y3', '近三年<br>累積'], ['y3a', '近三年<br>年化', 3], ['y5', '近五年<br>累積'], ['y5a', '近五年<br>年化', 5]];
-const RISK = [['hi52', '距52週<br>高點'], ['lo52', '距52週<br>低點'], ['mdd1', '近一年<br>最大回撤'], ['mdd3', '近三年<br>最大回撤'], ['vol', '年化<br>波動度']];
+const RISK = [['hi52', '距52週<br>高點'], ['lo52', '距52週<br>低點'], ['mdd1', '近一年<br>最大回撤'], ['mdd3', '近三年<br>最大回撤'], ['vol', '近一年<br>年化波動'], ['volYtd', '今年<br>年化波動']];
 // 每個欄位：sort = 排序值，text = 顯示/篩選文字
 const cols = [
   {k:'區', label:'區域', get:r => ({sort:r.區, text:r.區})},
@@ -95,6 +95,7 @@ if (S.colsV === 5) { if (innerWidth < 600 && !S.hiddenCols.includes('lo52')) S.h
 if (S.colsV === 6) { if (innerWidth < 600) ['nav', 'prem'].forEach(k => S.hiddenCols.includes(k) || S.hiddenCols.push(k)); S.colsV = 7; }   // 新增的淨值、折溢價欄，手機預設也隱藏
 if (S.colsV === 7) { if (innerWidth < 600 && !S.hiddenCols.includes('mkt')) S.hiddenCols.push('mkt'); S.colsV = 8; }   // 新增的掛牌市場欄，手機預設也隱藏
 if (S.colsV === 8) { if (!S.hiddenCols.includes('mkt')) S.hiddenCols.push('mkt'); S.colsV = 9; }   // 掛牌市場欄改為所有人預設不顯示（可用上方查詢條件篩選）
+if (S.colsV === 9) { if (innerWidth < 600 && !S.hiddenCols.includes('volYtd')) S.hiddenCols.push('volYtd'); S.colsV = 10; }   // 新增的「今年年化波動」欄，手機預設也隱藏
 delete S.method;                    // 舊版欄位（當時預設再投入）
 S.calc = S.calc || 'simple';        // 'simple' 股息不再投入（預設）| 'tr' 股息再投入
 S.dec = S.dec === 2 ? 2 : 1;        // 小數位數，預設 1 位

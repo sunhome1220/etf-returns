@@ -47,7 +47,7 @@ function computeLive(r, src, q) {
   if (!prev.length) ret.partial = true;   // 今年上市
   r.returns = {...r.returns, [y]:ret};
   r.recent = {...r.recent, ...recentReturns(pts, divs, long ? undefined : ['w1', 'm1', 'm3', 'm6', 'y1'])};
-  r.risk = {...r.risk, ...riskStats(pts, divs, long ? undefined : ['hi52', 'lo52', 'mdd1', 'vol'])};   // 一般只抓近兩年，近三年回撤沿用排程
+  r.risk = {...r.risk, ...riskStats(pts, divs, long ? undefined : ['hi52', 'lo52', 'mdd1', 'vol', 'volYtd'])};   // 一般只抓近兩年，近三年回撤沿用排程
   r.divYtd = divYtd(divs, end.day);
   if (q) {
     r.price = q.price;

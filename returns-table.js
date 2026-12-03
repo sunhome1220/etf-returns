@@ -147,7 +147,7 @@ function cell(c, r) {
     case '代碼': return `<td>${esc(v.text)}</td>`;
     case 'wt': return `<td class="r">${v.sort == null ? '' : v.text}</td>`;   // 權重不是報酬，不上漲跌色
     case 'divYtd': return `<td class="r div">${v.sort == null ? '' : v.text}</td>`;
-    case 'vol': {   // 波動度不是報酬，不上漲跌色；整份清單最高的 1/5 標紅（粗體），前三名再加由深到淺的淡紅底。波動度低不是壞事，不另外標色
+    case 'vol': case 'volYtd': {   // 波動度不是報酬，不上漲跌色；整份清單最高的 1/5 標紅（粗體），前三名再加由深到淺的淡紅底。波動度低不是壞事，不另外標色
       const cut = v.sort == null || S.rank === 'off' ? null : quintileCuts(c), band = cut && v.sort >= cut.hi ? ' vol-hi' + rkN(cut.top, v.sort) : '';
       return `<td class="r yr${band}">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;
     }
