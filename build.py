@@ -244,12 +244,13 @@ def build_compare(series, ir):
             "dates": [d.isoformat() for d in dates], "funds": funds, "bench": bench}
 
 
-RISK_WINDOWS = [("hi52", 12), ("lo52", 12), ("mdd1", 12), ("mdd3", 36), ("vol", 12)]
+RISK_WINDOWS = [("hi52", 12), ("lo52", 12), ("mdd1", 12), ("mdd3", 36), ("vol", 12), ("volYtd", 0)]   # volYtd：年初至今（起點是去年最後一個交易日），月數不用
 
 
 def risk_stats(pts, divs, keys=None):
     """風險指標（起點規則與近期報酬率相同；上市時間比期間短為「上市未滿」）：
-    hi52＝距 52 週高點、lo52＝距 52 週低點（現價比最低點高多少）、mdd1／mdd3＝近一年／三年最大回撤、vol＝近一年年化波動度，單位 %。
+    hi52＝距 52 週高點、lo52＝距 52 週低點（現價比最低點高多少）、mdd1／mdd3＝近一年／三年最大回撤、vol＝近一年年化波動度、
+    volYtd＝今年（年初至今，起點為去年最後一個交易日；今年的日報酬少於 10 筆為「樣本不足」）年化波動度，單位 %。
     再投入（v）用還原價；不再投入（s）從高點 i 到 j 的跌幅＝（j 收盤＋i 之後的除息合計）÷ i 收盤 − 1。
     波動度用每日還原價報酬（除息日也已含息），兩種算法相同。"""
     end_d = pts[-1][0]
@@ -265,7 +266,7 @@ def risk_stats(pts, divs, keys=None):
     for key, months in RISK_WINDOWS:
         if keys and key not in keys:
             continue
-        t = add_months(end_d, -months)
+        t = dt.date(end_d.year - 1, 12, 31) if key == "volYtd" else add_months(end_d, -months)
         si = None
         for i, p in enumerate(pts):
             if p[0] > t:
@@ -275,8 +276,11 @@ def risk_stats(pts, divs, keys=None):
             out[key] = {"note": "上市未滿"}
             continue
         idx = range(si, len(pts))
-        if key == "vol":
+        if key in ("vol", "volYtd"):
             rs = [pts[i][2] / pts[i - 1][2] - 1 for i in idx if i > si]
+            if key == "volYtd" and len(rs) < 10:   # 年初才幾天，波動度不準
+                out[key] = {"note": "樣本不足"}
+                continue
             m = sum(rs) / len(rs)
             # 年化：每年交易日數 252；每天都有價的（加密貨幣，每年約 365 筆）用 365
             yrs = (pts[-1][0] - pts[si][0]).days / 365.25

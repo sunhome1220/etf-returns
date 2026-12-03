@@ -32,7 +32,7 @@
   <select id="dec" title="數字的小數位數（全部欄位一起變動）"><option value="1">小數 1 位</option><option value="2">小數 2 位</option></select>
   <select id="rankMode" title="排名顏色：各欄最高／最低 1/5 與前三名底色。範圍可選整份預設清單，或只看目前篩選、搜尋出來的列；也可以關閉"><option value="all">排名顏色：整份清單</option><option value="view">排名顏色：目前篩選</option><option value="off">排名顏色：關閉</option></select>
   <label class="issuer" title="類別篩選時：槓桿／反一型要「槓桿」和它的原型類別（類別欄的第二個類別，如債券、市值）都勾了才顯示。例如沒勾債券，TMF 就不出現"><input type="checkbox" id="optFollow">槓桿跟原型</label>
-  <label class="issuer" title="排名顏色的紅、綠對調（紅＝最低、綠＝最高）；年化波動度的紅色（波動大）不變"><input type="checkbox" id="optSwap">紅綠對調</label>
+  <label class="issuer" title="排名顏色的紅、綠對調（紅＝最低、綠＝最高）；波動度的紅色（波動大）不變"><input type="checkbox" id="optSwap">紅綠對調</label>
   <label class="issuer" title="名稱前面的英文發行商（Vanguard、ProShares、Invesco、iShares…）；不勾選時只顯示品名，滑鼠移到名稱上仍會顯示全名"><input type="checkbox" id="optIssuer">顯示發行商</label>
   <input id="q" type="search" placeholder="搜尋代碼 / 名稱">
   <button id="colBtn">欄位</button>
@@ -97,7 +97,7 @@
     <li><b>距 52 週高點</b>：現在比近一年最高點低了多少。再投入＝最新還原價 ÷ 近一年最高還原價 − 1；不再投入＝從近一年任一天起算（最新價＋之後的除息合計）÷ 那天收盤價 − 1 的最低值。0% 表示就在高點。</li>
     <li><b>距 52 週低點</b>：現在比近一年最低點高了多少（算法同上，取漲幅最大的值）。0% 表示就在低點；數字越大代表已經從低點反彈越多。</li>
     <li><b>最大回撤</b>：近一年／近三年內，從某個高點跌到之後某個低點的最大跌幅（算法同上），代表期間內最慘時會被套多深。</li>
-    <li><b>年化波動度</b>：近一年每日報酬率（含息）的標準差 × √252，數字越大漲跌越劇烈。大盤型約 15～20%，槓桿型約兩倍。預設清單中波動度最高的 1/5 標紅色粗體（波動大），前三名再加淡紅底；波動度低不是壞事，所以最低的不另外標色。以整份清單計算，不受篩選影響。</li>
+    <li><b>近一年年化波動</b>：近 12 個月每日報酬率（含息）的標準差 × √252，數字越大漲跌越劇烈。<b>今年年化波動</b>：年初至今（以去年最後一個交易日收盤為起點）算同樣的東西；今年才交易不到 10 天時顯示「樣本不足」，年初幾個月樣本少、數字變動大。大盤型約 15～20%，槓桿型約兩倍。預設清單中波動度最高的 1/5 標紅色粗體（波動大），前三名再加淡紅底；波動度低不是壞事，所以最低的不另外標色。以整份清單計算，不受篩選影響。</li>
   </ul>
     </div>
   </details>

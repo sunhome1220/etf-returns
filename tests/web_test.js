@@ -54,7 +54,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(Object.values(regionColors).every(Boolean) && new Set(Object.values(regionColors)).size === 6, `區域文字色：美國、日本、韓國、陸港、歐洲、印度各不相同（${Object.entries(regionColors).map(([k, v]) => k + v.replace('rgb', '')).join('、')}）`);
     // 年化波動度：整份清單最高 1/5 紅（粗體），最低的不標色；篩選後門檻不變
     const volInfo = () => page.$$eval('#t tbody tr', trs => {
-      const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), vi = hs.indexOf('年化波動度');
+      const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), vi = hs.indexOf('近一年年化波動');
       return trs.map(tr => { const td = tr.cells[vi], x = parseFloat(td.textContent); return {v: /%$/.test(td.textContent) ? x : null, cls: td.className, color: getComputedStyle(td).color, w: getComputedStyle(td).fontWeight, code: tr.cells[hs.indexOf('代碼')].textContent}; });
     });
     const vol = await volInfo(), withV = vol.filter(r => r.v != null), hiRows = vol.filter(r => r.cls.includes('vol-hi'));
@@ -186,8 +186,9 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
         res: [1, 2, 3].map(n => ({n, vals: [...new Set(rk(n).map(num))], bgs: [...new Set(rk(n).map(bg))], cls: [...new Set(rk(n).map(td => td.className.includes('rk-up') || td.className.includes('vol-hi') ? 'up' : 'dn'))]}))};
     }, name);
     const RED = ['rgb(255, 189, 189)', 'rgb(255, 208, 208)', 'rgb(255, 227, 227)'], GRN = ['rgb(180, 219, 191)', 'rgb(205, 232, 212)', 'rgb(227, 243, 231)'];
-    for (const [name, wantUp, wantDn] of [['2026', 1, 1], ['近一年最大回撤', 0, 1], ['距52週低點', 1, 0], ['年化波動度', 1, 0]]) {
+    for (const [name, wantUp, wantDn] of [['2026', 1, 1], ['近一年最大回撤', 0, 1], ['距52週低點', 1, 0], ['近一年年化波動', 1, 0], ['今年年化波動', 1, 0]]) {
       const r = await topThree(name);
+      if (!r.top.length) continue;   // 排程尚未產生該欄資料（例：今年年化波動剛新增）
       let ok = true;
       for (const x of r.res) {
         const ups = x.cls.includes('up'), dns = x.cls.includes('dn');

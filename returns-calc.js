@@ -49,9 +49,9 @@ function recentReturns(pts, divs, keys = Object.keys(PERIOD_DEF)) {
   }
   return out;
 }
-// 風險指標（與 build.py risk_stats 相同）：距 52 週高點、近一年／三年最大回撤、近一年年化波動度（%）
+// 風險指標（與 build.py risk_stats 相同）：距 52 週高點、近一年／三年最大回撤、近一年年化波動度、今年（年初至今）年化波動度（%）
 // 再投入用還原價；不再投入從 i 到 j 的跌幅＝（j 收盤＋i 之後的除息合計）÷ i 收盤 − 1；波動度兩種相同
-const RISK_WIN = {hi52:12, lo52:12, mdd1:12, mdd3:36, vol:12};
+const RISK_WIN = {hi52:12, lo52:12, mdd1:12, mdd3:36, vol:12, volYtd:0};   // volYtd：年初至今（起點是去年最後一個交易日），月數不用
 function riskStats(pts, divs, keys = Object.keys(RISK_WIN)) {
   const end = pts[pts.length - 1], out = {}, cd = [];
   const ds = [...divs].sort((x, y) => x.day < y.day ? -1 : 1);
@@ -62,14 +62,15 @@ function riskStats(pts, divs, keys = Object.keys(RISK_WIN)) {
   }
   const ddS = (i, j) => (pts[j].c + cd[j] - cd[i]) / pts[i].c - 1;
   for (const key of keys) {
-    const t = MK.periodTarget(end.day, RISK_WIN[key], 0);
+    const t = key === 'volYtd' ? `${+end.day.slice(0, 4) - 1}-12-31` : MK.periodTarget(end.day, RISK_WIN[key], 0);
     let si = -1;
     for (let i = 0; i < pts.length && pts[i].day <= t; i++) si = i;
     if (si < 0) { out[key] = {note:'上市未滿'}; continue; }
     const n = pts.length - 1;
-    if (key === 'vol') {
+    if (key === 'vol' || key === 'volYtd') {
       const rs = [];
       for (let i = si + 1; i <= n; i++) rs.push(pts[i].a / pts[i - 1].a - 1);
+      if (key === 'volYtd' && rs.length < 10) { out[key] = {note:'樣本不足'}; continue; }   // 年初才幾天，波動度不準（與 build.py 相同）
       const m = rs.reduce((s, x) => s + x, 0) / rs.length;
       // 年化：每年交易日數 252；每天都有價的（加密貨幣）用 365（與 build.py 相同）
       const perYear = rs.length / ((Date.parse(pts[n].day) - Date.parse(pts[si].day)) / 864e5 / 365.25) > 300 ? 365 : 252;

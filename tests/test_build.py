@@ -46,6 +46,32 @@ class RiskStats(unittest.TestCase):
         self.assertAlmostEqual(r["lo52"]["s"], (96 + 5) / 90 * 100 - 100, places=9)
         self.assertAlmostEqual(r["lo52"]["v"], 96 / 85.5 * 100 - 100, places=9)
 
+    def test_vol_ytd(self):
+        d = dt.date
+        # 去年最後一個交易日（12/30）收盤 100 為起點；今年每天 +1%、−1% 交替，共 12 個日報酬
+        pts = [(d(2025, 12, 29), 99.0, 99.0), (d(2025, 12, 30), 100.0, 100.0)]
+        px, day = 100.0, d(2026, 1, 2)
+        for i in range(12):
+            px *= 1.01 if i % 2 == 0 else 0.99
+            while day.weekday() >= 5:
+                day += dt.timedelta(days=1)
+            pts.append((day, px, px)); day += dt.timedelta(days=1)
+        rs = [pts[i][2] / pts[i - 1][2] - 1 for i in range(2, len(pts))]
+        m = sum(rs) / len(rs)
+        want = (sum((x - m) ** 2 for x in rs) / (len(rs) - 1)) ** .5 * 252 ** .5 * 100
+        r = build.risk_stats(pts, [])
+        self.assertAlmostEqual(r["volYtd"]["v"], want, places=9)
+        self.assertEqual(r["volYtd"]["v"], r["volYtd"]["s"])
+        # 近一年版本不含「去年最後一天」以前的資料假設：另一個起點，所以上市未滿一年時 vol 是「上市未滿」、volYtd 仍可算
+        self.assertEqual(r["vol"], {"note": "上市未滿"})
+
+    def test_vol_ytd_notes(self):
+        d = dt.date
+        few = [(d(2025, 12, 30), 100.0, 100.0)] + [(d(2026, 1, 2 + i), 100.0 + i, 100.0 + i) for i in range(5)]
+        self.assertEqual(build.risk_stats(few, [])["volYtd"], {"note": "樣本不足"})   # 今年才 5 個日報酬
+        new_listing = [(d(2026, 1, 1) + dt.timedelta(days=4 + i), 10.0 + i, 10.0 + i) for i in range(30)]
+        self.assertEqual(build.risk_stats(new_listing, [])["volYtd"], {"note": "上市未滿"})   # 今年才上市，沒有去年最後一天
+
     def test_fixture_regression(self):
         for k, case in CASES.items():
             pts, divs = load(case)
