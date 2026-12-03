@@ -134,7 +134,8 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return {n, bad, multi, tmf: (() => { const r = byCode.TMF; return tagsOf(r).join('、'); })()};
     });
     check(catCells.bad === 0 && catCells.multi >= 20 && catCells.tmf === '槓桿、債券', `類別欄只顯示第一個類別（${catCells.n} 列，其中 ${catCells.multi} 列有多個類別，title 為完整類別；TMF 的資料仍是「${catCells.tmf}」）`);
-    // 槓桿跟原型（選項，預設關）：類別篩選時，槓桿／反一要連原型一起勾才顯示
+    // 槓桿跟原型（選項，預設開）：類別篩選時，槓桿／反一要連原型一起勾才顯示
+    check(await page.evaluate(() => S.follow === true && document.getElementById('optFollow').checked), '槓桿跟原型預設開啟');
     const follow = await page.evaluate(() => {
       const shown = () => { const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('代碼'); return new Set([...document.querySelectorAll('#t tbody tr')].map(tr => tr.cells[ci].textContent.trim())); };
       const run = (vals, follow) => { S.filters.類 = {vals}; S.follow = follow; render(); const s = shown(); return ['TMF', 'QLD', 'TLT', 'SOXL', 'QQQ'].filter(c => s.has(c)).join(','); };
