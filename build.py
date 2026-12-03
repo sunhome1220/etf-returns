@@ -800,7 +800,7 @@ ETF_NAV_URL = "https://mis.twse.com.tw/stock/data/all_etf.txt"
 
 def parse_etf_nav(j):
     """證交所「ETF 即時預估淨值」JSON → {代碼: {"v": 淨值, "prev": 前一營業日淨值, "d": 日期, "t": 時間}}。
-    依介接規格：a＝代碼、f＝預估淨值、h＝前一營業日淨值、i／j＝資料日期／時間；外層結構不固定，逐層找有 a 與 f 的物件。"""
+    依介接規格：a＝代碼、f＝預估淨值、h＝前一營業日淨值、i／j＝資料日期／時間、c＝發行受益權單位數（u，規模＝u × 淨值）；外層結構不固定，逐層找有 a 與 f 的物件。"""
     out = {}
 
     def num(x):
@@ -818,7 +818,7 @@ def parse_etf_nav(j):
             if "a" in o and "f" in o and not isinstance(o["a"], (list, dict)):
                 nav, prev = num(o.get("f")), num(o.get("h"))
                 if nav or prev:
-                    out[str(o["a"]).strip()] = {"v": nav or prev, "prev": prev, "d": o.get("i") or "", "t": o.get("j") or ""}
+                    out[str(o["a"]).strip()] = {"v": nav or prev, "prev": prev, "d": o.get("i") or "", "t": o.get("j") or "", "u": num(o.get("c"))}
                 return
             for x in o.values():
                 walk(x)

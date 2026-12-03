@@ -41,7 +41,7 @@ const MK = (() => {
       if (!o || typeof o !== 'object') return;
       if ('a' in o && 'f' in o && typeof o.a !== 'object') {
         const nav = num(o.f), prev = num(o.h);
-        if (nav || prev) out[String(o.a).trim()] = {v:nav || prev, prev, d:o.i || '', t:o.j || ''};
+        if (nav || prev) out[String(o.a).trim()] = {v:nav || prev, prev, d:o.i || '', t:o.j || '', u:num(o.c)};
         return;
       }
       Object.values(o).forEach(walk);
