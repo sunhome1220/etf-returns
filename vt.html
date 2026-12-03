@@ -31,7 +31,7 @@
   <select id="method" title="報酬率算法（說明見頁面最下方）"><option value="simple">股息不再投入</option><option value="tr">股息再投入</option></select>
   <select id="dec" title="數字的小數位數（全部欄位一起變動）"><option value="1">小數 1 位</option><option value="2">小數 2 位</option></select>
   <select id="rankMode" title="排名顏色：各欄最高／最低 1/5 與前三名底色。範圍可選整份預設清單，或只看目前篩選、搜尋出來的列；也可以關閉"><option value="all">排名顏色：整份清單</option><option value="view">排名顏色：目前篩選</option><option value="off">排名顏色：關閉</option></select>
-  <label class="issuer" title="類別篩選時：槓桿／反一型要「槓桿」和它的原型類別（類別欄的第二個類別，如債券、市值）都勾了才顯示。例如沒勾債券，TMF 就不出現"><input type="checkbox" id="optFollow">槓桿跟原型</label>
+  <label class="issuer" title="類別篩選時（預設開）：槓桿／反一型要「槓桿」或「反一」和它的原型類別（類別欄的第二個類別，如債券、市值）都勾了才顯示。例如沒勾債券，TMF 就不出現"><input type="checkbox" id="optFollow">槓桿反一跟原型</label>
   <label class="issuer" title="排名顏色的紅、綠對調（紅＝最低、綠＝最高）；波動度的紅色（波動大）不變"><input type="checkbox" id="optSwap">紅綠對調</label>
   <label class="issuer" title="名稱前面的英文發行商（Vanguard、ProShares、Invesco、iShares…）；不勾選時只顯示品名，滑鼠移到名稱上仍會顯示全名"><input type="checkbox" id="optIssuer">顯示發行商</label>
   <input id="q" type="search" placeholder="搜尋代碼 / 名稱">
@@ -133,12 +133,12 @@ const PROXY = "https://etf.sunhome1220.workers.dev";
 </script>
 <script src="market.js?v=5d00b433"></script>
 <script src="export.js?v=64e290f4"></script>
-<script src="returns-state.js?v=192b8746"></script>
+<script src="returns-state.js?v=a9812e46"></script>
 <script src="returns-table.js?v=14bc6ea3"></script>
 <script src="returns-ui.js?v=aa2df6b5"></script>
 <script src="returns-calc.js?v=96a127fb"></script>
 <script src="returns-live.js?v=cf9aea66"></script>
 <script src="returns.js?v=4b159e86"></script>
-<script src="app.js?v=df48a338"></script>
+<script src="app.js?v=10d280e8"></script>
 </body>
 </html>

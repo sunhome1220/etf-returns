@@ -95,13 +95,14 @@ if (S.colsV === 5) { if (innerWidth < 600 && !S.hiddenCols.includes('lo52')) S.h
 if (S.colsV === 6) { if (innerWidth < 600) ['nav', 'prem'].forEach(k => S.hiddenCols.includes(k) || S.hiddenCols.push(k)); S.colsV = 7; }   // 新增的淨值、折溢價欄，手機預設也隱藏
 if (S.colsV === 7) { if (innerWidth < 600 && !S.hiddenCols.includes('mkt')) S.hiddenCols.push('mkt'); S.colsV = 8; }   // 新增的掛牌市場欄，手機預設也隱藏
 if (S.colsV === 8) { if (!S.hiddenCols.includes('mkt')) S.hiddenCols.push('mkt'); S.colsV = 9; }   // 掛牌市場欄改為所有人預設不顯示（可用上方查詢條件篩選）
-if (S.colsV === 9) { if (innerWidth < 600 && !S.hiddenCols.includes('volYtd')) S.hiddenCols.push('volYtd'); S.colsV = 10; }   // 新增的「今年年化波動」欄，手機預設也隱藏
+if (S.colsV === 9) { if (innerWidth < 600 && !S.hiddenCols.includes('volYtd')) S.hiddenCols.push('volYtd'); S.colsV = 10; }
+if (S.colsV === 10) { S.follow = true; S.colsV = 11; }   // 「槓桿跟原型」改為預設開：沒勾「反一／槓桿」就不顯示它們（之後尊重使用者自己的設定）   // 新增的「今年年化波動」欄，手機預設也隱藏
 delete S.method;                    // 舊版欄位（當時預設再投入）
 S.calc = S.calc || 'simple';        // 'simple' 股息不再投入（預設）| 'tr' 股息再投入
 S.dec = S.dec === 2 ? 2 : 1;        // 小數位數，預設 1 位
 S.view = S.view === 'recent' ? 'recent' : 'year';   // 'year' 各年度 | 'recent' 近期
 S.cum = !!S.cum; S.ann = !!S.ann;    // 近期是否顯示近三年／近五年的累積、年化（預設不顯示，避免太寬）
-S.follow = !!S.follow;                // 類別篩選時「槓桿跟原型」：槓桿／反一要連同它的原型類別（第二個類別）一起勾才顯示（預設關）
+S.follow = !!S.follow;                // 類別篩選時「槓桿跟原型」：槓桿／反一要連同它的原型類別（第二個類別）一起勾才顯示（預設開）
 S.rank = ['off', 'all', 'view'].includes(S.rank) ? S.rank : 'all';   // 排名顏色的範圍：all 整份清單（預設）、view 目前篩選的結果、off 關閉
 S.swap = !!S.swap;                   // 排名顏色紅綠對調（預設紅＝最高、綠＝最低；對調後綠＝最高、紅＝最低）
 S.issuer = !!S.issuer;                // 名稱是否顯示英文發行商（Vanguard、ProShares…），預設不顯示；滑鼠移上去仍顯示全名
