@@ -278,7 +278,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(vti && vti[0] === '全美股市' && vti[1] === 'Vanguard全美股市', `預設不顯示發行商（只顯示品名），滑鼠移上去顯示全名：${vti && vti.join(' ／ ')}`);
     await page.check('#optIssuer');
     const two = await page.$$eval('#t .nm.two', a => a.map(e => [e.querySelector('.en').textContent, e.textContent]));
-    check(two.length >= 8 && two.every(([en, t]) => /^[A-Za-z]{3,}$/.test(en) && t.length > en.length) && two.some(([en, t]) => en === 'ProShares' && t.startsWith('ProShares兩倍')), `勾選顯示發行商：英文開頭的名稱帶發行商（${two.length} 檔）`);
+    check(two.length >= 8 && two.every(([en, t]) => /^[A-Za-z][A-Za-z-]{2,}[A-Za-z]$/.test(en) && t.length > en.length) && two.some(([en, t]) => en === 'ProShares' && t.startsWith('ProShares兩倍')) && two.some(([en]) => en === 'T-Rex'), `勾選顯示發行商：英文開頭的名稱帶發行商（${two.length} 檔）`);
     const brD = await page.$eval('#t .nm.two br', b => getComputedStyle(b).display);
     await page.setViewportSize({width:390, height:800});
     const brM = await page.$eval('#t .nm.two br', b => getComputedStyle(b).display);
