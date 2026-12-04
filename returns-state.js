@@ -76,6 +76,13 @@ const cols = [
     const v = pickV(x);
     return {sort:v, text:fmtPct(v)};
   }})),
+  // Sharpe（近一年）＝近一年報酬率 ÷ 近一年年化波動（無風險利率 0%）；報酬依「股息再投入／不再投入」，波動度用還原價日報酬
+  {k:'sharpe', label:'近一年<br>Sharpe', num:true, risk:true, get:r => {
+    const y = r.recent && r.recent.y1, vol = r.risk && r.risk.vol;
+    if (!y || y.note || !vol || vol.note || !(vol.v > 0)) return {sort:null, text:!y || y.note ? ((y && y.note) || '(空白)') : (vol && vol.note) || '(空白)'};
+    const v = pickV(y); if (v == null) return {sort:null, text:'(空白)'};
+    const s = v / vol.v; return {sort:s, text:s.toFixed(2)};
+  }},
 ];
 const colByKey = Object.fromEntries(cols.map(c => [c.k, c]));
 
@@ -89,7 +96,7 @@ S.picked = S.picked || [];        // 勾選的代碼
 delete S.mode;                    // 「只看／隱藏勾選」已移除
 S.hiddenCols = S.hiddenCols || [];
 // 手機預設隱藏區域、類別、除息（可從「欄位」叫回）；只在使用者沒自訂過欄位時套用一次
-const MOBILE_HIDDEN = ['區', 'mkt', '類', '除息', 'divYtd', 'since', 'nav', 'prem', 'aum', ...RISK.map(x => x[0])];
+const MOBILE_HIDDEN = ['區', 'mkt', '類', '除息', 'divYtd', 'since', 'nav', 'prem', 'aum', 'sharpe', ...RISK.map(x => x[0])];
 const defaultHidden = () => [...(innerWidth < 600 ? MOBILE_HIDDEN : ['mkt']), ...(PAGE.custom ? [] : ['nav', 'prem'])];   // 掛牌市場欄電腦也預設不顯示（改用上方查詢條件）；固定清單的頁面沒有淨值
 if (!S.colsV) { if (!S.hiddenCols.length) S.hiddenCols = defaultHidden(); S.colsV = 4; }
 if (S.colsV === 2) { if (innerWidth < 600 && !S.hiddenCols.includes('since')) S.hiddenCols.push('since'); S.colsV = 3; }   // 新增的成立年度欄，手機預設也隱藏
@@ -101,7 +108,8 @@ if (S.colsV === 7) { if (innerWidth < 600 && !S.hiddenCols.includes('mkt')) S.hi
 if (S.colsV === 8) { if (!S.hiddenCols.includes('mkt')) S.hiddenCols.push('mkt'); S.colsV = 9; }   // 掛牌市場欄改為所有人預設不顯示（可用上方查詢條件篩選）
 if (S.colsV === 9) { if (innerWidth < 600 && !S.hiddenCols.includes('volYtd')) S.hiddenCols.push('volYtd'); S.colsV = 10; }
 if (S.colsV === 10) { S.follow = true; S.colsV = 11; }
-if (S.colsV === 11) { if (innerWidth < 600 && !S.hiddenCols.includes('aum')) S.hiddenCols.push('aum'); S.colsV = 12; }   // 新增的「規模」欄，手機預設隱藏   // 「槓桿跟原型」改為預設開：沒勾「反一／槓桿」就不顯示它們（之後尊重使用者自己的設定）   // 新增的「今年年化波動」欄，手機預設也隱藏
+if (S.colsV === 11) { if (innerWidth < 600 && !S.hiddenCols.includes('aum')) S.hiddenCols.push('aum'); S.colsV = 12; }
+if (S.colsV === 12) { if (innerWidth < 600 && !S.hiddenCols.includes('sharpe')) S.hiddenCols.push('sharpe'); S.colsV = 13; }   // 新增的「近一年 Sharpe」欄，手機預設隱藏   // 新增的「規模」欄，手機預設隱藏   // 「槓桿跟原型」改為預設開：沒勾「反一／槓桿」就不顯示它們（之後尊重使用者自己的設定）   // 新增的「今年年化波動」欄，手機預設也隱藏
 delete S.method;                    // 舊版欄位（當時預設再投入）
 S.calc = S.calc || 'simple';        // 'simple' 股息不再投入（預設）| 'tr' 股息再投入
 S.dec = S.dec === 2 ? 2 : 1;        // 小數位數，預設 1 位
