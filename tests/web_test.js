@@ -135,6 +135,12 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     check(catCells.bad === 0 && catCells.multi >= 20 && catCells.tmf === '槓桿、債券', `類別欄只顯示第一個類別（${catCells.n} 列，其中 ${catCells.multi} 列有多個類別，title 為完整類別；TMF 的資料仍是「${catCells.tmf}」）`);
     // 槓桿跟原型（選項，預設開）：類別篩選時，槓桿／反一要連原型一起勾才顯示
+    const sh = await page.evaluate(() => {   // 近一年 Sharpe ＝ 近一年報酬 ÷ 近一年年化波動（無風險利率 0）
+      const c = colByKey.sharpe, r = DATA.rows.find(r => r.recent && r.recent.y1 && r.recent.y1.s != null && r.risk && r.risk.vol && r.risk.vol.v > 0);
+      const out = {}; for (const calc of ['simple', 'tr']) { S.calc = calc; out[calc] = [c.get(r).sort, (calc === 'tr' ? r.recent.y1.v : r.recent.y1.s) / r.risk.vol.v]; }
+      S.calc = 'simple'; return {out, has:!!c};
+    });
+    check(sh.has && sh.out.simple[0] != null && Math.abs(sh.out.simple[0] - sh.out.simple[1]) < 1e-9 && Math.abs(sh.out.tr[0] - sh.out.tr[1]) < 1e-9, '近一年 Sharpe ＝ 近一年報酬 ÷ 近一年年化波動（再投入／不再投入各自）');
     check(await page.evaluate(() => S.follow === true && document.getElementById('optFollow').checked), '槓桿跟原型預設開啟');
     const follow = await page.evaluate(() => {
       const shown = () => { const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('代碼'); return new Set([...document.querySelectorAll('#t tbody tr')].map(tr => tr.cells[ci].textContent.trim())); };
