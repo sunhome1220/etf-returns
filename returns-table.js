@@ -152,7 +152,7 @@ function cell(c, r) {
       const cut = v.sort == null || S.rank === 'off' ? null : quintileCuts(c), band = cut && v.sort >= cut.hi ? ' vol-hi' + rkN(cut.top, v.sort) : '';
       return `<td class="r yr${band}">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;
     }
-    case 'sharpe': return `<td class="r yr ${rankClass(c, v) || (v.sort < 0 ? 'neg' : '')}" title="近一年報酬率 ÷ 近一年年化波動（無風險利率 0%）">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;
+    case 'sharpe': return `<td class="r yr ${rankClass(c, v) || (v.sort < 0 ? 'neg' : '')}" title="（近一年報酬率 − 無風險利率 ${S.rf}%）÷ 近一年年化波動">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;
     case 'since': return `<td class="c"${r.since ? ` title="${r.since}"` : ''}>${r.since ? v.text : ''}</td>`;
     case '名稱': return `<td class="stk" title="${esc(v.text)}">${nameHtml(v.text)}` +
       `${r.custom ? '<span class="tag">自訂</span>' : ''}</td>`;

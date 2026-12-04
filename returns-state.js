@@ -76,12 +76,12 @@ const cols = [
     const v = pickV(x);
     return {sort:v, text:fmtPct(v)};
   }})),
-  // Sharpe（近一年）＝近一年報酬率 ÷ 近一年年化波動（無風險利率 0%）；報酬依「股息再投入／不再投入」，波動度用還原價日報酬
+  // Sharpe（近一年）＝（近一年報酬率 − 無風險利率 S.rf）÷ 近一年年化波動；報酬依「股息再投入／不再投入」，波動度用還原價日報酬
   {k:'sharpe', label:'近一年<br>Sharpe', num:true, risk:true, get:r => {
     const y = r.recent && r.recent.y1, vol = r.risk && r.risk.vol;
     if (!y || y.note || !vol || vol.note || !(vol.v > 0)) return {sort:null, text:!y || y.note ? ((y && y.note) || '(空白)') : (vol && vol.note) || '(空白)'};
     const v = pickV(y); if (v == null) return {sort:null, text:'(空白)'};
-    const s = v / vol.v; return {sort:s, text:s.toFixed(2)};
+    const s = (v - S.rf) / vol.v; return {sort:s, text:s.toFixed(2)};
   }},
 ];
 const colByKey = Object.fromEntries(cols.map(c => [c.k, c]));
@@ -118,6 +118,7 @@ S.cum = !!S.cum; S.ann = !!S.ann;    // 近期是否顯示近三年／近五年�
 S.follow = !!S.follow;                // 類別篩選時「槓桿跟原型」：槓桿／反一要連同它的原型類別（第二個類別）一起勾才顯示（預設開）
 S.rank = ['off', 'all', 'view'].includes(S.rank) ? S.rank : 'all';   // 排名顏色的範圍：all 整份清單（預設）、view 目前篩選的結果、off 關閉
 S.swap = !!S.swap;                   // 排名顏色紅綠對調（預設紅＝最高、綠＝最低；對調後綠＝最高、紅＝最低）
+S.rf = Number.isFinite(S.rf) && S.rf >= 0 && S.rf <= 20 ? S.rf : 1.5;   // Sharpe 的無風險利率（年利率 %，預設 1.5）
 S.issuer = !!S.issuer;                // 名稱是否顯示英文發行商（Vanguard、ProShares…），預設不顯示；滑鼠移上去仍顯示全名
 S.tot = !!S.tot;                     // 各年度是否多一欄「期間總報酬」（所選年度範圍的累積，預設不顯示）
 S.ytd = !!S.ytd;                     // 近期是否顯示「今年」（預設不顯示）
