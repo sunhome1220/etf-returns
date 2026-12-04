@@ -55,6 +55,9 @@ viewEl.addEventListener('change', () => {
   S.view = viewEl.value; render();
   if (needLong() && LIVE.state === 'done' && !LIVE.long) liveRefresh();   // 近三年、近五年需要較長的資料
 });
+const rfEl = document.getElementById('optRf');   // Sharpe 無風險利率
+rfEl.value = S.rf;
+rfEl.addEventListener('change', () => { const v = parseFloat(rfEl.value); S.rf = Number.isFinite(v) && v >= 0 && v <= 20 ? v : 1.5; rfEl.value = S.rf; render(); });
 const issuerEl = document.getElementById('optIssuer');
 issuerEl.checked = S.issuer;
 issuerEl.addEventListener('change', () => { S.issuer = issuerEl.checked; render(); });
