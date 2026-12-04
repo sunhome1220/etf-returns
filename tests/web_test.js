@@ -320,17 +320,19 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const heads = () => page.$$eval('#t thead tr.cols th', a => a.map(t => t.textContent.replace(/[⇅▼▲▾]/g, '').trim()));
     const mk = await page.evaluate(() => {
       const order = DATA.marketOrder || [], cnt = {};
-      for (const r of DATA.rows) if (r.mkt) cnt[r.mkt] = (cnt[r.mkt] || 0) + 1;
+      for (const r of DATA.rows) if (r.mkt && !noListing(r)) cnt[r.mkt] = (cnt[r.mkt] || 0) + 1;
       const want = Object.keys(cnt).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
       return {cnt, want, total:DATA.rows.length, boxes:[...document.querySelectorAll('#mktf input')].map(b => b.value)};
     });
     const markets = Object.keys(mk.cnt), other = m => mk.total - mk.cnt[m];
+    check(!mk.boxes.includes('外匯') && !mk.boxes.includes('加密貨幣'), '外匯、加密貨幣不在掛牌市場勾選列');
     check(!(await heads()).includes('掛牌市場'), '掛牌市場欄預設不顯示');
     check(mk.boxes.join() === mk.want.join() && mk.boxes.includes('台股') && mk.boxes.includes('美股'), `查詢條件列出市場：${mk.boxes.join('、')}`);
     await page.uncheck('#mktf input[value="台股"]');
     check(await shown() === other('台股'), `取消勾選台股＝顯示其餘 ${other('台股')} 檔（欄位隱藏時篩選仍有效）`);
     for (const m of markets.filter(m => m !== '台股' && m !== '美股')) await page.uncheck(`#mktf input[value="${m}"]`);
-    check(await shown() === mk.cnt['美股'], `只勾美股＝${mk.cnt['美股']} 檔`);
+    const nl = mk.total - Object.values(mk.cnt).reduce((x, y) => x + y, 0);   // 外匯、加密貨幣：不受掛牌市場篩選
+    check(await shown() === mk.cnt['美股'] + nl, `只勾美股＝${mk.cnt['美股']} 檔＋外匯、加密貨幣 ${nl} 檔（不受掛牌市場影響）`);
     await page.evaluate(() => { S.hiddenCols = S.hiddenCols.filter(k => k !== 'mkt'); render(); });   // 叫出欄位
     const hs = await heads();
     check(hs.indexOf('掛牌市場') === hs.indexOf('區域') + 1, '從「欄位」叫出後，掛牌市場欄在區域右邊');

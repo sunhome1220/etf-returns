@@ -44,6 +44,7 @@ function filterTag() {
   return tag ? '_' + tag : '';
 }
 function passFilter(r, c, f) {
+  if (c.k === 'mkt' && noListing(r)) return true;   // 外匯、加密貨幣沒有掛牌市場，不受篩選影響
   const v = c.get(r);
   if (f.vals && c.tags) {   // 類別：預設任一符合（聯集），and＝勾選的都要有（交集）
     const ts = tagsOf(r);
@@ -64,7 +65,7 @@ function filtered(exceptKey) {
 // 查詢條件的掛牌市場：勾選＝顯示，全勾＝不篩選。和欄名的篩選視窗共用 S.filters.mkt（欄位隱藏時篩選仍有效）
 function syncMkt() {
   const order = DATA.marketOrder || [], box = document.getElementById('mktf');
-  const present = [...new Set(DATA.rows.map(r => r.mkt).filter(Boolean))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  const present = [...new Set(DATA.rows.filter(r => !noListing(r)).map(r => r.mkt).filter(Boolean))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   if (box.dataset.key !== present.join('|')) {   // 出現的市場有變才重畫
     box.dataset.key = present.join('|');
     box.innerHTML = '掛牌市場 ' + present.map(m => `<label><input type="checkbox" value="${esc(m)}">${esc(m)}</label>`).join('');
@@ -140,7 +141,7 @@ function cell(c, r) {
   const v = c.get(r);
   switch (c.k) {
     case '區': return r.區 === '全球' ? `<td class="c"><span class="chip">全球</span></td>` : `<td class="c r-${r.區}">${r.區}</td>`;   // 全球比較特別：圓角標籤；其餘區域只有文字顏色
-    case 'mkt': return `<td class="c">${r.mkt ? `<span class="m-${r.mkt}">${esc(r.mkt)}</span>` : ''}</td>`;
+    case 'mkt': return `<td class="c">${r.mkt && !noListing(r) ? `<span class="m-${r.mkt}">${esc(r.mkt)}</span>` : ''}</td>`;
     case '類': { const ts = tagsOf(r), t = ts[0] || '';   // 只顯示第一個（主要）類別；完整類別放在 title，篩選、排序、資料都不變
       return `<td class="c${t.length > 2 ? ' tsm' : ''}"${ts.length > 1 ? ` title="${esc(ts.join('、'))}"` : ''}>${t ? `<span class="t-${t}">${esc(t)}</span>` : ''}</td>`; }
     case '除息': return `<td class="c div">${r.除息 || ''}</td>`;
