@@ -24,10 +24,12 @@ const PERIODS = [['w1', '近一週'], ['m1', '近一月'], ['m3', '近三月'], 
   ['y3', '近三年<br>累積'], ['y3a', '近三年<br>年化', 3], ['y5', '近五年<br>累積'], ['y5a', '近五年<br>年化', 5]];
 const RISK = [['hi52', '距52週<br>高點'], ['lo52', '距52週<br>低點'], ['mdd1', '近一年<br>最大回撤'], ['mdd3', '近三年<br>最大回撤'], ['vol', '近一年<br>年化波動'], ['volYtd', '今年<br>年化波動']];
 // 每個欄位：sort = 排序值，text = 顯示/篩選文字
+const NO_LISTING = ['外匯', '加密貨幣'], noListing = r => NO_LISTING.includes(r.mkt);
 const cols = [
   {k:'區', label:'區域', get:r => ({sort:r.區, text:r.區})},
+  // 外匯、加密貨幣不是交易所掛牌：掛牌市場欄空白、不受掛牌市場篩選影響（用「類別」篩）
   // 掛牌市場（台股／美股／英股）：交易所所在的市場，和「區域」（標的投資的地區）不同，如 00646 區域美國、在台股掛牌
-  {k:'mkt', label:'掛牌<br>市場', get:r => ({sort:r.mkt || '', text:r.mkt || '(空白)'})},
+  {k:'mkt', label:'掛牌<br>市場', get:r => noListing(r) ? {sort:'', text:'(空白)'} : ({sort:r.mkt || '', text:r.mkt || '(空白)'})},
   {k:'類', label:'類別', tags:true, get:r => ({sort:r.類, text:tagsOf(r).join('、')})},
   {k:'除息', label:'除息', get:r => ({sort:r.除息 || '', text:r.除息 || '(空白)'})},
   // 今年已除息：今年除息日已過的每股股息合計（元），與 build.py 相同

@@ -27,7 +27,7 @@ function openFilter(k, btn) {
   // 選項來自「其他欄位篩選後」的資料，與 Excel 相同
   const base = filtered(k);
   const seen = new Map();
-  const opts = r => c.tags ? tagsOf(r) : [c.get(r).text];   // 類別的選項是單一類別
+  const opts = r => c.tags ? tagsOf(r) : [c.get(r).text].filter(t => c.k !== 'mkt' || !noListing(r));   // 類別的選項是單一類別
   base.slice().sort(cmp(c, 1)).forEach(r => opts(r).forEach(t => { if (!seen.has(t)) seen.set(t, true); }));
   const f = S.filters[k] || {};
   const allowed = f.vals ? new Set(f.vals) : null;
