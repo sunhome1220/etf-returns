@@ -157,7 +157,7 @@ function cell(c, r) {
     case '名稱': return `<td class="stk" title="${esc(v.text)}">${nameHtml(v.text)}` +
       `${r.custom ? '<span class="tag">自訂</span>' : ''}</td>`;
     case 'nav': return `<td class="r"${r.nav ? ` title="${r.nav.d ? `${r.nav.d.replace(/(\d{4})(\d\d)(\d\d)/, '$1/$2/$3')} ${r.nav.t} ` : ''}預估淨值${r.nav.prev ? `；前一營業日淨值 ${fmtNum(r.nav.prev)}` : ''}"` : ''}>${r.nav ? v.text : ''}</td>`;
-    case 'aum': return `<td class="r"${v.sort == null ? '' : ` title="${r.nav && r.nav.u ? `發行 ${fmtInt(r.nav.u / 1000)} 千單位 × 淨值 ${fmtNum(r.nav.v)}` : 'Yahoo 基金資產規模，依匯率換算成台幣'}"`}>${v.sort == null ? '' : v.text}</td>`;
+    case 'aum': return `<td class="r"${v.sort == null ? '' : ` title="${r.nav && r.nav.u ? `發行 ${fmtInt(r.nav.u / 1000)} 千單位 × 淨值 ${fmtNum(r.nav.v)}` : 'Yahoo 基金資產規模，依匯率換算成台幣'}"`}>${v.sort == null ? '' : (r.nav && r.nav.u ? '' : '≈') + v.text}</td>`;
     case 'prem': return v.sort == null ? '<td></td>' : `<td class="r ${v.sort < 0 ? 'neg' : 'pos'}" title="正＝溢價（市價高於淨值），負＝折價">${v.text}</td>`;
     case 'price': return r._est ? `<td class="r" title="依加權指數即時漲跌估算">≈${v.text}</td>` : `<td class="r">${r.error ? '' : v.text}</td>`;
     case 'chg': return `<td class="r ${rankClass(c, v) || (r.chg < 0 ? 'neg' : 'pos')}">${r.chg == null ? '' : v.text}</td>`;   // 單日漲跌也依排名上色
