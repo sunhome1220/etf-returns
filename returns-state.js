@@ -6,6 +6,7 @@ const years = DATA.years;
 // 數字一律顯示 S.dec 位小數（1 或 2），整欄小數點對齊
 const fmtNum = v => v >= 10000 ? v.toLocaleString('en-US', {minimumFractionDigits:S.dec, maximumFractionDigits:S.dec}) : v.toFixed(S.dec);
 const fmtInt = v => Math.round(v).toLocaleString('en-US');   // 整數（規模等），不跟小數位數設定
+const fmtAum = a => a >= 10000 ? (a / 10000).toFixed(a >= 100000 ? 0 : 1).replace(/\.0$/, '') + '兆' : fmtInt(a) + '億';   // 規模（a 為億元）：萬億以上用兆（2.6兆），其餘億（6,056億）
 const fmtPct = v => v.toFixed(S.dec) + '%';
 
 // 類別可以有多個（最多 3 個，以「、」分隔），第一個是主要類別（顏色、排序依它）
@@ -46,9 +47,9 @@ const cols = [
   {k:'nav', label:'淨值', num:true, get:r => r.nav ? {sort:r.nav.v, text:fmtNum(r.nav.v)} : {sort:null, text:'(空白)'}},
   {k:'prem', label:'折溢價', num:true, get:r => r.nav && r.price ? {sort:(r.price / r.nav.v - 1) * 100, text:fmtPct((r.price / r.nav.v - 1) * 100)} : {sort:null, text:'(空白)'}},
   // 規模（億元台幣）：台股 ETF＝證交所發行受益權單位數 × 淨值；美、英股 ETF＝Yahoo 基金資產規模依匯率換算（排程更新，有些 ETF 沒有）
-  {k:'aum', label:'規模<br>(億台幣)', num:true, get:r => {
+  {k:'aum', label:'規模<br>(台幣)', num:true, get:r => {
     const a = r.nav && r.nav.u ? r.nav.u * r.nav.v / 1e8 : r.aumX;   // 台股：發行單位數 × 淨值；美英股：Yahoo 資產規模依匯率換算
-    return a ? {sort:a, text:fmtInt(a)} : {sort:null, text:'(空白)'};
+    return a ? {sort:a, text:fmtAum(a)} : {sort:null, text:'(空白)'};
   }},
   {k:'chg', label:'最後交易<br>日漲跌', num:true, get:r => r.chg == null ? {sort:null, text:'(無資料)'} : {sort:r.chg, text:fmtPct(r.chg)}},
   ...years.map(y => ({k:'y' + y, year:y, label:String(y), num:true, get:r => yearValue(r, y)})),
