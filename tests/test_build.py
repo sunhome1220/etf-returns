@@ -91,6 +91,15 @@ class Parsing(unittest.TestCase):
             "00981A": {"v": 22.1, "prev": 22.1, "d": "20261126", "t": "10:00:00", "u": None},
         })
 
+    def test_total_assets(self):
+        j = {"quoteResponse": {"result": [
+            {"symbol": "QQQ", "totalAssets": 3.0e11, "currency": "USD"},
+            {"symbol": "VT", "totalAssets": {"raw": 5.0e10}},
+            {"symbol": "AAPL"}, {"symbol": "X", "totalAssets": 0}]}}
+        self.assertEqual(build.parse_total_assets(j), {"QQQ": (3.0e11, "USD"), "VT": (5.0e10, "USD")})
+        self.assertEqual(build.aum_twd_100m(3.0e11, "USD", {"USD": 32.0}), 96000.0)
+        self.assertIsNone(build.aum_twd_100m(1e9, "GBP", {}))
+
     def test_is_compare_multi_category(self):
         self.assertTrue(build.is_compare({"代碼": "00984A", "類": "主動、高息"}))
         self.assertTrue(build.is_compare({"代碼": "0050", "類": "市值"}))   # 基準

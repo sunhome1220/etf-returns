@@ -15,6 +15,8 @@ import os
 import re
 import threading
 import time
+import http.cookiejar
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -737,6 +739,18 @@ def build(rows, years, hist=None, old=None, nav=True):
     for r in results:
         if r["代碼"] in navs and re.search(r"\.TWO?$", r.get("symbol") or ""):
             r["nav"] = navs[r["代碼"]]
+    if nav:   # 美、英股 ETF 的規模（Yahoo totalAssets，換算成億元台幣；每次排程更新）
+        foreign = {r["symbol"]: r for r in results if r.get("symbol") and r.get("mkt") in ("美股", "英股")
+                   and not re.search(r"\.TWO?$", r["symbol"]) and not r.get("error")}
+        tas = fetch_total_assets(set(foreign))
+        rates = {}
+        for ccy in {c for _, c in tas.values() if c != "TWD"}:
+            rates[ccy] = prev_close("TWD=X" if ccy == "USD" else "%sTWD=X" % ccy)
+        for sym, (ta, ccy) in tas.items():
+            v = aum_twd_100m(ta, ccy, rates)
+            if v:
+                foreign[sym]["aumX"] = v
+        print("美、英股 ETF 規模 %d / %d 檔（匯率 %s）" % (sum(1 for r in foreign.values() if "aumX" in r), len(foreign), rates))
     series = {}
     for r in results:   # 主動型比較頁的每日資料另外輸出
         sr = r.pop("_series", None)
@@ -837,6 +851,48 @@ def etf_nav():
     sample = json.dumps(j, ensure_ascii=False)[:600]
     print("ETF 預估淨值 %d 檔；原始資料開頭：%s" % (len(navs), sample))
     return navs
+
+
+def parse_total_assets(j):
+    """Yahoo v7 quote JSON → {代號: (資產規模, 幣別)}；沒有 totalAssets 的略過（股票、指數、匯率，或 Yahoo 沒資料的 ETF）。"""
+    out = {}
+    for q in ((j or {}).get("quoteResponse") or {}).get("result") or []:
+        ta = q.get("totalAssets")
+        if isinstance(ta, dict):
+            ta = ta.get("raw")
+        if isinstance(ta, (int, float)) and ta > 0 and q.get("symbol"):
+            out[q["symbol"]] = (float(ta), q.get("currency") or "USD")
+    return out
+
+
+def fetch_total_assets(symbols):
+    """美、英股 ETF 的基金規模（Yahoo quote 的 totalAssets，需要 cookie＋crumb；失敗就回空，網頁該欄留白）。"""
+    if not symbols:
+        return {}
+    try:
+        op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        op.addheaders = list(UA.items())
+        try:
+            op.open("https://fc.yahoo.com", timeout=30).read()
+        except Exception:
+            pass   # 這個網址常回 404，但 cookie 已設好
+        crumb = op.open("https://query1.finance.yahoo.com/v1/test/getcrumb", timeout=30).read().decode()
+        out = {}
+        syms = sorted(symbols)
+        for i in range(0, len(syms), 40):
+            url = ("https://query1.finance.yahoo.com/v7/finance/quote?symbols=%s&fields=totalAssets,currency&crumb=%s"
+                   % (",".join(syms[i:i + 40]), urllib.parse.quote(crumb)))
+            out.update(parse_total_assets(json.load(op.open(url, timeout=30))))
+        return out
+    except Exception as e:
+        print("Yahoo 基金規模讀取失敗 %s" % e)
+        return {}
+
+
+def aum_twd_100m(amount, ccy, rates):
+    """原幣規模 → 億元台幣；rates＝{幣別: 兌台幣匯率}，沒有匯率就回 None。"""
+    rate = 1.0 if ccy == "TWD" else rates.get(ccy)
+    return round(amount * rate / 1e8, 1) if rate else None
 
 
 def tw_name(code):
