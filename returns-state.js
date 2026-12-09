@@ -44,8 +44,11 @@ const cols = [
   // 淨值：台股 ETF（證交所預估淨值，盤中即時）；折溢價＝現價 ÷ 淨值 − 1
   {k:'nav', label:'淨值', num:true, get:r => r.nav ? {sort:r.nav.v, text:fmtNum(r.nav.v)} : {sort:null, text:'(空白)'}},
   {k:'prem', label:'折溢價', num:true, get:r => r.nav && r.price ? {sort:(r.price / r.nav.v - 1) * 100, text:fmtPct((r.price / r.nav.v - 1) * 100)} : {sort:null, text:'(空白)'}},
-  // 規模（億元）＝證交所發行受益權單位數 × 淨值，只有台股 ETF
-  {k:'aum', label:'規模<br>(億)', num:true, get:r => r.nav && r.nav.u ? {sort:r.nav.u * r.nav.v / 1e8, text:fmtNum(Math.round(r.nav.u * r.nav.v / 1e8))} : {sort:null, text:'(空白)'}},
+  // 規模（億元台幣）：台股 ETF＝證交所發行受益權單位數 × 淨值；美、英股 ETF＝Yahoo 基金資產規模依匯率換算（排程更新，有些 ETF 沒有）
+  {k:'aum', label:'規模<br>(億)', num:true, get:r => {
+    const a = r.nav && r.nav.u ? r.nav.u * r.nav.v / 1e8 : r.aumX;   // 台股：發行單位數 × 淨值；美英股：Yahoo 資產規模依匯率換算
+    return a ? {sort:a, text:fmtNum(Math.round(a))} : {sort:null, text:'(空白)'};
+  }},
   {k:'chg', label:'最後交易<br>日漲跌', num:true, get:r => r.chg == null ? {sort:null, text:'(無資料)'} : {sort:r.chg, text:fmtPct(r.chg)}},
   ...years.map(y => ({k:'y' + y, year:y, label:String(y), num:true, get:r => yearValue(r, y)})),
   // 近期模式的「今年」＝今年年度報酬率（年初至今），勾選才顯示
