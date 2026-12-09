@@ -5,6 +5,7 @@
 const years = DATA.years;
 // 數字一律顯示 S.dec 位小數（1 或 2），整欄小數點對齊
 const fmtNum = v => v >= 10000 ? v.toLocaleString('en-US', {minimumFractionDigits:S.dec, maximumFractionDigits:S.dec}) : v.toFixed(S.dec);
+const fmtInt = v => Math.round(v).toLocaleString('en-US');   // 整數（規模等），不跟小數位數設定
 const fmtPct = v => v.toFixed(S.dec) + '%';
 
 // 類別可以有多個（最多 3 個，以「、」分隔），第一個是主要類別（顏色、排序依它）
@@ -47,7 +48,7 @@ const cols = [
   // 規模（億元台幣）：台股 ETF＝證交所發行受益權單位數 × 淨值；美、英股 ETF＝Yahoo 基金資產規模依匯率換算（排程更新，有些 ETF 沒有）
   {k:'aum', label:'規模<br>(億)', num:true, get:r => {
     const a = r.nav && r.nav.u ? r.nav.u * r.nav.v / 1e8 : r.aumX;   // 台股：發行單位數 × 淨值；美英股：Yahoo 資產規模依匯率換算
-    return a ? {sort:a, text:fmtNum(Math.round(a))} : {sort:null, text:'(空白)'};
+    return a ? {sort:a, text:fmtInt(a)} : {sort:null, text:'(空白)'};
   }},
   {k:'chg', label:'最後交易<br>日漲跌', num:true, get:r => r.chg == null ? {sort:null, text:'(無資料)'} : {sort:r.chg, text:fmtPct(r.chg)}},
   ...years.map(y => ({k:'y' + y, year:y, label:String(y), num:true, get:r => yearValue(r, y)})),
