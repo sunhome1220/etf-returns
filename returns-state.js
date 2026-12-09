@@ -46,7 +46,7 @@ const cols = [
   {k:'nav', label:'淨值', num:true, get:r => r.nav ? {sort:r.nav.v, text:fmtNum(r.nav.v)} : {sort:null, text:'(空白)'}},
   {k:'prem', label:'折溢價', num:true, get:r => r.nav && r.price ? {sort:(r.price / r.nav.v - 1) * 100, text:fmtPct((r.price / r.nav.v - 1) * 100)} : {sort:null, text:'(空白)'}},
   // 規模（億元台幣）：台股 ETF＝證交所發行受益權單位數 × 淨值；美、英股 ETF＝Yahoo 基金資產規模依匯率換算（排程更新，有些 ETF 沒有）
-  {k:'aum', label:'規模<br>(億)', num:true, get:r => {
+  {k:'aum', label:'規模<br>(億台幣)', num:true, get:r => {
     const a = r.nav && r.nav.u ? r.nav.u * r.nav.v / 1e8 : r.aumX;   // 台股：發行單位數 × 淨值；美英股：Yahoo 資產規模依匯率換算
     return a ? {sort:a, text:fmtInt(a)} : {sort:null, text:'(空白)'};
   }},
