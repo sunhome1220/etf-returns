@@ -140,7 +140,7 @@ function nameHtml(t) {
 function cell(c, r) {
   const v = c.get(r);
   switch (c.k) {
-    case '區類': return `<td class="c" title="${esc(tagsOf(r).join('、'))}">${esc(v.text)}</td>`;
+    case '市類': case '區類': return `<td class="c" title="${esc(tagsOf(r).join('、'))}">${esc(v.text)}</td>`;
     case '區': return r.區 === '全球' ? `<td class="c"><span class="chip">全球</span></td>` : `<td class="c r-${r.區}">${r.區}</td>`;   // 全球比較特別：圓角標籤；其餘區域只有文字顏色
     case 'mkt': return `<td class="c">${r.mkt && !noListing(r) ? `<span class="m-${r.mkt}">${esc(r.mkt)}</span>` : ''}</td>`;
     case '類': { const ts = tagsOf(r), t = ts[0] || '';   // 只顯示第一個（主要）類別；完整類別放在 title，篩選、排序、資料都不變

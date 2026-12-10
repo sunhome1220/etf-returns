@@ -153,6 +153,17 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       delete S.filters['區類']; S.hiddenCols = saved; render();
       return {hid, first, t, n, want};
     });
+    const mc = await page.evaluate(() => {   // 掛牌市場＋類別欄：預設隱藏、顯示時在最前面
+      const hid = S.hiddenCols.includes('市類'), saved = S.hiddenCols.slice();
+      S.hiddenCols = S.hiddenCols.filter(k => k !== '市類'); render();
+      const first = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(t => t)[0];
+      const r = DATA.rows.find(r => r.mkt === '美股' && tagsOf(r)[0] === '市值'), t = colByKey['市類'].get(r).text;
+      S.filters['市類'] = {vals:[t]}; render(); const n = document.querySelectorAll('#t tbody tr').length;
+      const want = DATA.rows.filter(x => colByKey['市類'].get(x).text === t).length;
+      delete S.filters['市類']; S.hiddenCols = saved; render();
+      return {hid, first, t, n, want};
+    });
+    check(mc.hid && /掛牌市場/.test(mc.first) && mc.t === '美股｜市值' && mc.n === mc.want && mc.n > 0, `掛牌市場＋類別欄：預設隱藏、顯示時在最前（${mc.first}）、篩「${mc.t}」＝${mc.n} 檔`);
     check(rc.hid && /區域/.test(rc.first) && rc.t === '美國｜市值' && rc.n === rc.want && rc.n > 0, `區域＋類別欄：預設隱藏、顯示時在最前（${rc.first}）、篩「${rc.t}」＝${rc.n} 檔`);
     check(await page.evaluate(() => S.follow === true && document.getElementById('optFollow').checked), '槓桿跟原型預設開啟');
     const follow = await page.evaluate(() => {
