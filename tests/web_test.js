@@ -142,6 +142,29 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return {out, has:!!c, zero:Math.abs(z - zz) < 1e-9, def:S.rf === 1.5};
     });
     check(sh.has && sh.zero && sh.def && sh.out.simple[0] != null && Math.abs(sh.out.simple[0] - sh.out.simple[1]) < 1e-9 && Math.abs(sh.out.tr[0] - sh.out.tr[1]) < 1e-9, '近一年 Sharpe ＝ 近一年報酬 ÷ 近一年年化波動（再投入／不再投入各自）');
+    // 區域＋類別欄：預設隱藏、顯示時在最前面，可用欄名篩選特定組合
+    const rc = await page.evaluate(() => {
+      const hid = S.hiddenCols.includes('區類'), saved = S.hiddenCols.slice();
+      S.hiddenCols = S.hiddenCols.filter(k => k !== '區類'); render();
+      const first = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(t => t)[0];
+      const r = DATA.rows.find(r => r.區 === '美國' && tagsOf(r)[0] === '市值'), t = colByKey['區類'].get(r).text;
+      S.filters['區類'] = {vals:[t]}; render(); const n = document.querySelectorAll('#t tbody tr').length;
+      const want = DATA.rows.filter(x => colByKey['區類'].get(x).text === t).length;
+      delete S.filters['區類']; S.hiddenCols = saved; render();
+      return {hid, first, t, n, want};
+    });
+    const mc = await page.evaluate(() => {   // 掛牌市場＋類別欄：預設隱藏、顯示時在最前面
+      const hid = S.hiddenCols.includes('市類'), saved = S.hiddenCols.slice();
+      S.hiddenCols = S.hiddenCols.filter(k => k !== '市類'); render();
+      const first = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(t => t)[0];
+      const r = DATA.rows.find(r => r.mkt === '美股' && tagsOf(r)[0] === '市值'), t = colByKey['市類'].get(r).text;
+      S.filters['市類'] = {vals:[t]}; render(); const n = document.querySelectorAll('#t tbody tr').length;
+      const want = DATA.rows.filter(x => colByKey['市類'].get(x).text === t).length;
+      delete S.filters['市類']; S.hiddenCols = saved; render();
+      return {hid, first, t, n, want};
+    });
+    check(mc.hid && /掛牌市場/.test(mc.first) && mc.t === '美股｜市值' && mc.n === mc.want && mc.n > 0, `掛牌市場＋類別欄：預設隱藏、顯示時在最前（${mc.first}）、篩「${mc.t}」＝${mc.n} 檔`);
+    check(rc.hid && /區域/.test(rc.first) && rc.t === '美國｜市值' && rc.n === rc.want && rc.n > 0, `區域＋類別欄：預設隱藏、顯示時在最前（${rc.first}）、篩「${rc.t}」＝${rc.n} 檔`);
     check(await page.evaluate(() => S.follow === true && document.getElementById('optFollow').checked), '槓桿跟原型預設開啟');
     const follow = await page.evaluate(() => {
       const shown = () => { const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('代碼'); return new Set([...document.querySelectorAll('#t tbody tr')].map(tr => tr.cells[ci].textContent.trim())); };
