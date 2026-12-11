@@ -91,6 +91,13 @@ class Parsing(unittest.TestCase):
             "00981A": {"v": 22.1, "prev": 22.1, "d": "20261126", "t": "10:00:00", "u": None},
         })
 
+    def test_real_listed(self):
+        d = dt.date
+        self.assertEqual(build.real_listed(d(2009, 1, 5), "2003"), None)             # 0050：Yahoo 歷史不足
+        self.assertEqual(build.real_listed(d(2009, 1, 5), "2009"), d(2009, 1, 5))   # 成立年相同＝照上市日
+        self.assertEqual(build.real_listed(d(2021, 5, 20), ""), d(2021, 5, 20))     # 沒填成立＝照上市日
+        self.assertEqual(build.real_listed(None, "2003"), None)
+
     def test_total_assets(self):
         j = {"quoteResponse": {"result": [
             {"symbol": "QQQ", "totalAssets": 3.0e11, "currency": "USD"},

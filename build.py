@@ -115,6 +115,15 @@ def hist_key(row):
     return row["代碼"] + ("|" + row["Yahoo代號"] if row.get("Yahoo代號") else "")
 
 
+def real_listed(listed, since):
+    """資料起點晚於查詢範圍時會被當成上市日；若清單的「成立」年早於它（如 0050 成立 2003、Yahoo 歷史從 2009 起），
+    表示只是 Yahoo 歷史不足，不是新上市：不顯示「某年成立」「尚未成立」。"""
+    s = str(since or "").strip()[:4]
+    if listed and s.isdigit() and int(s) < listed.year:
+        return None
+    return listed
+
+
 def year_returns(years, end_of, listed, first_val, simple=None):
     """end_of(y) → 該年最後一筆（還原）值或 None；listed 為上市日（期間內上市才有）。
     simple = (close_of, div_of, first_close)：另算股息不再投入的報酬率
@@ -411,6 +420,7 @@ def analyze(row, years, hist=None):
     else:
         listed = dt.date.fromisoformat(cached["listed"]) if cached.get("listed") else None
         frm = cached.get("from", years[-1])
+    listed = real_listed(listed, row.get("成立"))
     out["listed"] = listed.isoformat() if listed else None
 
     def last_adj(year):
