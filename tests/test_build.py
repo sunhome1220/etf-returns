@@ -160,12 +160,12 @@ class Years(unittest.TestCase):
 
 
 class Years(unittest.TestCase):
-    def test_default_years_start_2010(self):
+    def test_default_years_start_2008(self):
         ys = build.get_years()
-        self.assertEqual(ys[-1], 2010)
+        self.assertEqual(ys[-1], 2008)
         self.assertEqual(ys[0], dt.date.today().year)
         self.assertEqual(ys, sorted(ys, reverse=True))
-        self.assertEqual(len(ys), ys[0] - 2010 + 1)
+        self.assertEqual(len(ys), ys[0] - 2008 + 1)
         self.assertEqual(len(build.get_years(5)), 5)
 
 
