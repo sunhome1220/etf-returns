@@ -323,6 +323,9 @@ def analyze(row, years, hist=None):
     key = hist_key(row)
     cached = hist.get(key) or {}
     done = cached.get("returns", {})
+    sy = str(row.get("成立") or "").strip()[:4]
+    if sy.isdigit():   # 清單有填成立年：從成立年起的「某年成立／尚未成立」備註是舊的誤判（Yahoo 歷史不足），丟掉重算
+        done = {y: v for y, v in done.items() if not ("note" in v and int(y) >= int(sy))}
     missing = [y for y in years[1:] if str(y) not in done]
     if (row.get("Yahoo代號") or "").upper().startswith("TWSE:"):
         return analyze_twse(row, years, hist, key, cached, missing)
