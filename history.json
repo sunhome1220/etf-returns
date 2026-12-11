@@ -661,7 +661,7 @@
  },
  "0050": {
   "from": 2007,
-  "listed": "2009-01-02",
+  "listed": null,
   "returns": {
    "2008": {
     "note": "2009年成立"
@@ -739,7 +739,7 @@
  },
  "0052": {
   "from": 2007,
-  "listed": "2008-01-02",
+  "listed": null,
   "returns": {
    "2008": {
     "partial": true,
@@ -818,7 +818,7 @@
  },
  "0053": {
   "from": 2007,
-  "listed": "2008-01-02",
+  "listed": null,
   "returns": {
    "2008": {
     "partial": true,
@@ -897,7 +897,7 @@
  },
  "0055": {
   "from": 2007,
-  "listed": "2008-01-02",
+  "listed": null,
   "returns": {
    "2008": {
     "partial": true,
@@ -976,7 +976,7 @@
  },
  "0056": {
   "from": 2007,
-  "listed": "2008-01-02",
+  "listed": null,
   "returns": {
    "2008": {
     "partial": true,
