@@ -26,7 +26,10 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await page.goto(BASE + 'returns.html');
     await page.waitForFunction(() => typeof LIVE !== 'undefined' && LIVE.state !== 'loading', null, {timeout:20000});
     const nRows = await page.evaluate(() => DATA.rows.length);
-    check(await page.$$eval('#t tbody tr', a => a.length) === nRows, `報酬率頁顯示全部 ${nRows} 檔`);
+    const nRef = await page.evaluate(() => DATA.rows.filter(r => REFS.some(k => isRef(r, k))).length);
+    check(await page.$$eval('#t tbody tr', a => a.length) === nRows - nRef && nRef > 0, `報酬率頁預設不顯示參考項目（台積電、反一、VT）：${nRows} 檔中顯示 ${nRows - nRef} 檔`);
+    await page.evaluate(() => { S.showRef = [...REFS]; document.querySelectorAll('#refBox input').forEach(b => b.checked = true); render(); });   // 之後的測試以全部顯示為基準
+    check(await page.$$eval('#t tbody tr', a => a.length) === nRows, `勾選全部參考項目後顯示全部 ${nRows} 檔`);
     // 期間總報酬欄：預設不顯示；勾選後＝所選年度範圍各年度報酬率連乘
     const hd = () => page.$$eval('#t thead tr.cols th', a => a.map(t => t.textContent.replace(/[⇅▼▲▾]/g, '').trim()));
     check(!(await hd()).includes('期間總報酬'), '期間總報酬欄預設不顯示');
@@ -142,14 +145,16 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return {out, has:!!c, zero:Math.abs(z - zz) < 1e-9, def:S.rf === 1.5};
     });
     check(sh.has && sh.zero && sh.def && sh.out.simple[0] != null && Math.abs(sh.out.simple[0] - sh.out.simple[1]) < 1e-9 && Math.abs(sh.out.tr[0] - sh.out.tr[1]) < 1e-9, '近一年 Sharpe ＝ 近一年報酬 ÷ 近一年年化波動（再投入／不再投入各自）');
+    // 以下的篩選測試先把參考項目（台積電、反一、VT）設為隱藏，預期的檔數也不含它們（勾選時它們一律顯示，見前面的參考項目測試）
+    await page.evaluate(() => { window.NR = () => DATA.rows.filter(r => !REFS.some(k => isRef(r, k))); S.showRef = []; document.querySelectorAll('#refBox input').forEach(b => b.checked = false); render(); });
     // 區域＋類別欄：預設隱藏、顯示時在最前面，可用欄名篩選特定組合
     const rc = await page.evaluate(() => {
       const hid = S.hiddenCols.includes('區類'), saved = S.hiddenCols.slice();
       S.hiddenCols = S.hiddenCols.filter(k => k !== '區類'); render();
       const first = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(t => t)[0];
-      const r = DATA.rows.find(r => r.區 === '美國' && tagsOf(r)[0] === '市值'), t = colByKey['區類'].get(r).text;
+      const r = NR().find(r => r.區 === '美國' && tagsOf(r)[0] === '市值'), t = colByKey['區類'].get(r).text;
       S.filters['區類'] = {vals:[t]}; render(); const n = document.querySelectorAll('#t tbody tr').length;
-      const want = DATA.rows.filter(x => colByKey['區類'].get(x).text === t).length;
+      const want = NR().filter(x => colByKey['區類'].get(x).text === t).length;
       delete S.filters['區類']; S.hiddenCols = saved; render();
       return {hid, first, t, n, want};
     });
@@ -157,26 +162,27 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       const hid = S.hiddenCols.includes('市類'), saved = S.hiddenCols.slice();
       S.hiddenCols = S.hiddenCols.filter(k => k !== '市類'); render();
       const first = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')).filter(t => t)[0];
-      const r = DATA.rows.find(r => r.mkt === '美股' && tagsOf(r)[0] === '市值'), t = colByKey['市類'].get(r).text;
+      const r = NR().find(r => r.mkt === '美股' && tagsOf(r)[0] === '市值'), t = colByKey['市類'].get(r).text;
       S.filters['市類'] = {vals:[t]}; render(); const n = document.querySelectorAll('#t tbody tr').length;
-      const want = DATA.rows.filter(x => colByKey['市類'].get(x).text === t).length;
+      const want = NR().filter(x => colByKey['市類'].get(x).text === t).length;
       delete S.filters['市類']; S.hiddenCols = saved; render();
       return {hid, first, t, n, want};
     });
     check(mc.hid && /掛牌市場/.test(mc.first) && mc.t === '美股｜市值' && mc.n === mc.want && mc.n > 0, `掛牌市場＋類別欄：預設隱藏、顯示時在最前（${mc.first}）、篩「${mc.t}」＝${mc.n} 檔`);
     check(rc.hid && /區域/.test(rc.first) && rc.t === '美國｜市值' && rc.n === rc.want && rc.n > 0, `區域＋類別欄：預設隱藏、顯示時在最前（${rc.first}）、篩「${rc.t}」＝${rc.n} 檔`);
-    // 參考項目（台積電、反一、VT）：預設都顯示，取消勾選就隱藏；與類別篩選並用
+    // 參考項目（台積電、反一、VT）：勾選＝一律顯示（無視其他篩選），沒勾＝隱藏（預設）
     const ref = await page.evaluate(() => {
       const shown = () => { const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('代碼'); return new Set([...document.querySelectorAll('#t tbody tr')].map(t => t.cells[ci].textContent.trim())); };
-      const has = (s, c) => s.has(c), inv = DATA.rows.find(r => tagsOf(r)[0] === '反一').代碼;
-      const set = ks => { document.querySelectorAll('#refBox input').forEach(b => { if (b.checked !== ks.includes(b.dataset.ref)) b.click(); }); };
-      const out = {def:[...document.querySelectorAll('#refBox input')].every(b => b.checked), all:['2330', 'VT', inv].every(c => has(shown(), c))};
-      set(['VT', '反一']); out.noTsmc = !has(shown(), '2330') && has(shown(), 'VT') && has(shown(), inv);
-      set(['2330']); out.onlyTsmc = has(shown(), '2330') && !has(shown(), 'VT') && !has(shown(), inv) && DATA.rows.filter(r => tagsOf(r)[0] === '反一').every(r => !has(shown(), r.代碼));
-      set(['2330', 'VT', '反一']); out.back = ['2330', 'VT', inv].every(c => has(shown(), c)) && S.hideRef.length === 0;
+      const invs = DATA.rows.filter(r => tagsOf(r)[0] === '反一').map(r => r.代碼), set = ks => { document.querySelectorAll('#refBox input').forEach(b => { if (b.checked !== ks.includes(b.dataset.ref)) b.click(); }); };
+      const out = {};
+      set([]); out.def = ['2330', 'VT', ...invs].every(c => !shown().has(c));                       // 沒勾＝隱藏
+      set(['2330']); out.one = shown().has('2330') && !shown().has('VT') && invs.every(c => !shown().has(c));
+      S.filters.類 = {vals:['高息']}; render(); out.ignore = shown().has('2330');                    // 無視類別篩選
+      document.getElementById('q').value = 'zzzz'; render(); out.ignoreQ = shown().has('2330') && shown().size === 1;   // 無視搜尋
+      document.getElementById('q').value = ''; delete S.filters.類; set(['2330', 'VT', '反一']); out.all = ['2330', 'VT', ...invs].every(c => shown().has(c));
       return out;
     });
-    check(ref.def && ref.all && ref.noTsmc && ref.onlyTsmc && ref.back, `參考項目（台積電、反一、VT）：預設全顯示、取消勾選隱藏（${JSON.stringify(ref)}）`);
+    check(Object.values(ref).every(Boolean), `參考項目（台積電、反一、VT）：預設隱藏、勾選一律顯示且無視其他條件（${JSON.stringify(ref)}）`);
     // 排名上色：各欄最高 1/5 粗體紅（rk-up）、最低 1/5 墨綠（rk-dn）；回撤、距高點只標最差，距低點只標最高
     const rankCol = name => page.$$eval('#t tbody tr', (trs, name) => {
       const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf(name);
@@ -336,10 +342,11 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(!diff.length, `Python 與網頁的風險指標、近期報酬率一致${diff.length ? '：' + diff.slice(0, 3).join('；') : ''}`);
 
     // 多類別篩選：聯集、交集（預期值由資料算出）
+    await page.evaluate(() => { S.showRef = []; document.querySelectorAll('#refBox input').forEach(b => b.checked = false); render(); });   // 篩選測試以參考項目隱藏為基準
     const expect = await page.evaluate(() => {
       const t = r => String(r.類).split('、');
-      return {or:DATA.rows.filter(r => t(r).includes('主動') || t(r).includes('高息')).length,
-              and:DATA.rows.filter(r => t(r).includes('主動') && t(r).includes('高息')).length};
+      return {or:NR().filter(r => t(r).includes('主動') || t(r).includes('高息')).length,
+              and:NR().filter(r => t(r).includes('主動') && t(r).includes('高息')).length};
     });
     const shown = () => page.$$eval('#t tbody tr', a => a.length);
     await page.evaluate(() => { S.filters.類 = {vals:['主動', '高息']}; render(); });
@@ -352,9 +359,9 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const heads = () => page.$$eval('#t thead tr.cols th', a => a.map(t => t.textContent.replace(/[⇅▼▲▾]/g, '').trim()));
     const mk = await page.evaluate(() => {
       const order = DATA.marketOrder || [], cnt = {};
-      for (const r of DATA.rows) if (r.mkt && !noListing(r)) cnt[r.mkt] = (cnt[r.mkt] || 0) + 1;
+      for (const r of NR()) if (r.mkt && !noListing(r)) cnt[r.mkt] = (cnt[r.mkt] || 0) + 1;
       const want = Object.keys(cnt).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
-      return {cnt, want, total:DATA.rows.length, boxes:[...document.querySelectorAll('#mktf input')].map(b => b.value)};
+      return {cnt, want, total:NR().length, boxes:[...document.querySelectorAll('#mktf input')].map(b => b.value)};
     });
     const markets = Object.keys(mk.cnt), other = m => mk.total - mk.cnt[m];
     check(!mk.boxes.includes('外匯') && !mk.boxes.includes('加密貨幣'), '外匯、加密貨幣不在掛牌市場勾選列');
@@ -376,6 +383,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(await shown() === mk.total && await page.evaluate(() => !S.filters.mkt), `全部勾選＝不篩選，顯示全部 ${mk.total} 檔（${markets.map(m => m + ' ' + mk.cnt[m]).join('、')}）`);
     await page.evaluate(() => { S.hiddenCols.push('mkt'); render(); });   // 還原預設
 
+    await page.evaluate(() => { S.showRef = [...REFS]; document.querySelectorAll('#refBox input').forEach(b => b.checked = true); render(); });   // 還原：之後的測試以全部顯示為基準
     // 類別顏色：各類別顏色互不相同（報酬指數、加權指數不加色）、槓桿為粗體
     const tagStyle = await page.evaluate(() => {
       const out = {};

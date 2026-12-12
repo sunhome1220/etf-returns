@@ -64,8 +64,8 @@ issuerEl.addEventListener('change', () => { S.issuer = issuerEl.checked; render(
 const refBox = document.getElementById('refBox');   // 參考項目：台積電、反一、VT 顯示／隱藏
 if (!PAGE.custom) refBox.style.display = 'none';
 refBox.querySelectorAll('input').forEach(b => {
-  b.checked = !S.hideRef.includes(b.dataset.ref);
-  b.addEventListener('change', () => { S.hideRef = [...refBox.querySelectorAll('input')].filter(x => !x.checked).map(x => x.dataset.ref); render(); });
+  b.checked = S.showRef.includes(b.dataset.ref);
+  b.addEventListener('change', () => { S.showRef = [...refBox.querySelectorAll('input')].filter(x => x.checked).map(x => x.dataset.ref); render(); });
 });
 const rankEl = document.getElementById('rankMode'), swapEl = document.getElementById('optSwap');   // 排名顏色：範圍（整份清單／目前篩選／關閉）與紅綠對調
 rankEl.value = S.rank; swapEl.checked = S.swap;

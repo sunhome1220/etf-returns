@@ -56,10 +56,12 @@ function passFilter(r, c, f) {
 }
 function filtered(exceptKey) {
   const q = document.getElementById('q').value.trim().toLowerCase();
-  return DATA.rows.filter(r =>
-    Object.entries(S.filters).every(([k, f]) => k === exceptKey || !colByKey[k] || !inView(colByKey[k]) || passFilter(r, colByKey[k], f)) &&
-    (!q || (r.代碼 + r.名稱).toLowerCase().includes(q)) &&
-    !(PAGE.custom && S.hideRef.some(k => isRef(r, k))));   // 參考項目（台積電、反一、VT）取消勾選＝隱藏
+  return DATA.rows.filter(r => {
+    const ref = PAGE.custom ? REFS.find(k => isRef(r, k)) : null;   // 參考項目（台積電、反一、VT）：勾選＝一律顯示、沒勾＝一律隱藏，不看其他篩選
+    if (ref) return S.showRef.includes(ref);
+    return Object.entries(S.filters).every(([k, f]) => k === exceptKey || !colByKey[k] || !inView(colByKey[k]) || passFilter(r, colByKey[k], f)) &&
+      (!q || (r.代碼 + r.名稱).toLowerCase().includes(q));
+  });
 }
 // 查詢條件的掛牌市場：勾選＝顯示，全勾＝不篩選。和欄名的篩選視窗共用 S.filters.mkt（欄位隱藏時篩選仍有效）
 function syncMkt() {
