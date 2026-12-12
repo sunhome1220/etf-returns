@@ -26,6 +26,7 @@ const PERIODS = [['w1', '近一週'], ['m1', '近一月'], ['m3', '近三月'], 
   ['y3', '近三年<br>累積'], ['y3a', '近三年<br>年化', 3], ['y5', '近五年<br>累積'], ['y5a', '近五年<br>年化', 5]];
 const RISK = [['hi52', '距52週<br>高點'], ['lo52', '距52週<br>低點'], ['mdd1', '近一年<br>最大回撤'], ['mdd3', '近三年<br>最大回撤'], ['vol', '近一年<br>年化波動'], ['volYtd', '今年<br>年化波動']];
 // 每個欄位：sort = 排序值，text = 顯示/篩選文字
+const REFS = ['2330', '反一', 'VT'];
 const isRef = (r, k) => k === '反一' ? tagsOf(r)[0] === '反一' : r.代碼 === k;   // 參考項目：台積電 2330、反一（主要類別）、VT
 const NO_LISTING = ['外匯', '加密貨幣'], noListing = r => NO_LISTING.includes(r.mkt);
 const cols = [
@@ -127,8 +128,8 @@ S.calc = S.calc || 'simple';        // 'simple' 股息不再投入（預設）| 
 S.dec = S.dec === 2 ? 2 : 1;        // 小數位數，預設 1 位
 S.view = S.view === 'recent' ? 'recent' : 'year';   // 'year' 各年度 | 'recent' 近期
 S.cum = !!S.cum; S.ann = !!S.ann;    // 近期是否顯示近三年／近五年的累積、年化（預設不顯示，避免太寬）
-S.hideRef = Array.isArray(S.hideRef) ? S.hideRef.filter(k => ['2330', '反一', 'VT'].includes(k)) : [];   // 參考項目（台積電、反一、VT）：被取消勾選而隱藏的
-delete S.follow;
+S.showRef = Array.isArray(S.showRef) ? S.showRef.filter(k => ['2330', '反一', 'VT'].includes(k)) : [];   // 參考項目（台積電、反一、VT）：勾選＝一律顯示（無視其他條件），沒勾＝一律隱藏（預設）
+delete S.hideRef; delete S.follow;
 S.rank = ['off', 'all', 'view'].includes(S.rank) ? S.rank : 'all';   // 排名顏色的範圍：all 整份清單（預設）、view 目前篩選的結果、off 關閉
 S.swap = !!S.swap;                   // 排名顏色紅綠對調（預設紅＝最高、綠＝最低；對調後綠＝最高、紅＝最低）
 S.rf = Number.isFinite(S.rf) && S.rf >= 0 && S.rf <= 20 ? S.rf : 1.5;   // Sharpe 的無風險利率（年利率 %，預設 1.5）
