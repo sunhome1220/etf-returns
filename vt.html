@@ -31,7 +31,7 @@
   <select id="method" title="報酬率算法（說明見頁面最下方）"><option value="simple">股息不再投入</option><option value="tr">股息再投入</option></select>
   <select id="dec" title="數字的小數位數（全部欄位一起變動）"><option value="1">小數 1 位</option><option value="2">小數 2 位</option></select>
   <select id="rankMode" title="排名顏色：各欄最高／最低 1/5 與前三名底色。範圍可選整份預設清單，或只看目前篩選、搜尋出來的列；也可以關閉"><option value="all">排名顏色：整份清單</option><option value="view">排名顏色：目前篩選</option><option value="off">排名顏色：關閉</option></select>
-  <label class="issuer" title="類別篩選時（預設開）：槓桿／反一型要「槓桿」或「反一」和它的原型類別（類別欄的第二個類別，如債券、市值）都勾了才顯示。例如沒勾債券，TMF 就不出現"><input type="checkbox" id="optFollow">槓桿反一跟原型</label>
+  <span class="mktf" id="refBox" title="參考項目：勾選＝顯示，取消＝隱藏（排名顏色仍以整份清單計算）；只影響本頁"><span>參考項目</span><label><input type="checkbox" data-ref="2330">台積電</label><label><input type="checkbox" data-ref="反一">反一</label><label><input type="checkbox" data-ref="VT">VT</label></span>
   <label class="issuer" title="排名顏色的紅、綠對調（紅＝最低、綠＝最高）；波動度的紅色（波動大）不變"><input type="checkbox" id="optSwap">紅綠對調</label>
   <label class="issuer" title="名稱前面的英文發行商（Vanguard、ProShares、Invesco、iShares…）；不勾選時只顯示品名，滑鼠移到名稱上仍會顯示全名"><input type="checkbox" id="optIssuer">顯示發行商</label>
   <label class="issuer" title="近一年 Sharpe 的無風險利率（年利率 %），預設 1.5%（約台灣定存）；Sharpe ＝（近一年報酬率 − 無風險利率）÷ 近一年年化波動">Sharpe 無風險利率<input type="number" id="optRf" min="0" max="20" step="0.1" style="width:3.6em"> %</label>
@@ -134,12 +134,12 @@ const PROXY = "https://etf.sunhome1220.workers.dev";
 </script>
 <script src="market.js?v=198038f7"></script>
 <script src="export.js?v=64e290f4"></script>
-<script src="returns-state.js?v=075caf43"></script>
-<script src="returns-table.js?v=9549e526"></script>
+<script src="returns-state.js?v=170f8eb2"></script>
+<script src="returns-table.js?v=2c4fb6b5"></script>
 <script src="returns-ui.js?v=cd111272"></script>
 <script src="returns-calc.js?v=96a127fb"></script>
 <script src="returns-live.js?v=cf9aea66"></script>
-<script src="returns.js?v=357975b0"></script>
-<script src="app.js?v=2235258c"></script>
+<script src="returns.js?v=03caa1dd"></script>
+<script src="app.js?v=2548b890"></script>
 </body>
 </html>
