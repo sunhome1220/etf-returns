@@ -26,6 +26,7 @@ const PERIODS = [['w1', '近一週'], ['m1', '近一月'], ['m3', '近三月'], 
   ['y3', '近三年<br>累積'], ['y3a', '近三年<br>年化', 3], ['y5', '近五年<br>累積'], ['y5a', '近五年<br>年化', 5]];
 const RISK = [['hi52', '距52週<br>高點'], ['lo52', '距52週<br>低點'], ['mdd1', '近一年<br>最大回撤'], ['mdd3', '近三年<br>最大回撤'], ['vol', '近一年<br>年化波動'], ['volYtd', '今年<br>年化波動']];
 // 每個欄位：sort = 排序值，text = 顯示/篩選文字
+const isRef = (r, k) => k === '反一' ? tagsOf(r)[0] === '反一' : r.代碼 === k;   // 參考項目：台積電 2330、反一（主要類別）、VT
 const NO_LISTING = ['外匯', '加密貨幣'], noListing = r => NO_LISTING.includes(r.mkt);
 const cols = [
   // 區域＋主要類別（如「美國｜市值」）：預設隱藏，叫出來後可用欄名的篩選一次勾選特定組合（完整類別在滑鼠提示）
@@ -116,7 +117,7 @@ if (S.colsV === 6) { if (innerWidth < 600) ['nav', 'prem'].forEach(k => S.hidden
 if (S.colsV === 7) { if (innerWidth < 600 && !S.hiddenCols.includes('mkt')) S.hiddenCols.push('mkt'); S.colsV = 8; }   // 新增的掛牌市場欄，手機預設也隱藏
 if (S.colsV === 8) { if (!S.hiddenCols.includes('mkt')) S.hiddenCols.push('mkt'); S.colsV = 9; }   // 掛牌市場欄改為所有人預設不顯示（可用上方查詢條件篩選）
 if (S.colsV === 9) { if (innerWidth < 600 && !S.hiddenCols.includes('volYtd')) S.hiddenCols.push('volYtd'); S.colsV = 10; }
-if (S.colsV === 10) { S.follow = true; S.colsV = 11; }
+if (S.colsV === 10) S.colsV = 11;   // （舊）「槓桿跟原型」選項已移除
 if (S.colsV === 11) { if (innerWidth < 600 && !S.hiddenCols.includes('aum')) S.hiddenCols.push('aum'); S.colsV = 12; }
 if (S.colsV === 12) { if (innerWidth < 600 && !S.hiddenCols.includes('sharpe')) S.hiddenCols.push('sharpe'); S.colsV = 13; }
 if (S.colsV === 13) { if (!S.hiddenCols.includes('區類')) S.hiddenCols.push('區類'); S.colsV = 14; }
@@ -126,7 +127,8 @@ S.calc = S.calc || 'simple';        // 'simple' 股息不再投入（預設）| 
 S.dec = S.dec === 2 ? 2 : 1;        // 小數位數，預設 1 位
 S.view = S.view === 'recent' ? 'recent' : 'year';   // 'year' 各年度 | 'recent' 近期
 S.cum = !!S.cum; S.ann = !!S.ann;    // 近期是否顯示近三年／近五年的累積、年化（預設不顯示，避免太寬）
-S.follow = !!S.follow;                // 類別篩選時「槓桿跟原型」：槓桿／反一要連同它的原型類別（第二個類別）一起勾才顯示（預設開）
+S.hideRef = Array.isArray(S.hideRef) ? S.hideRef.filter(k => ['2330', '反一', 'VT'].includes(k)) : [];   // 參考項目（台積電、反一、VT）：被取消勾選而隱藏的
+delete S.follow;
 S.rank = ['off', 'all', 'view'].includes(S.rank) ? S.rank : 'all';   // 排名顏色的範圍：all 整份清單（預設）、view 目前篩選的結果、off 關閉
 S.swap = !!S.swap;                   // 排名顏色紅綠對調（預設紅＝最高、綠＝最低；對調後綠＝最高、紅＝最低）
 S.rf = Number.isFinite(S.rf) && S.rf >= 0 && S.rf <= 20 ? S.rf : 1.5;   // Sharpe 的無風險利率（年利率 %，預設 1.5）

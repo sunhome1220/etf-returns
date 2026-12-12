@@ -165,16 +165,18 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     check(mc.hid && /掛牌市場/.test(mc.first) && mc.t === '美股｜市值' && mc.n === mc.want && mc.n > 0, `掛牌市場＋類別欄：預設隱藏、顯示時在最前（${mc.first}）、篩「${mc.t}」＝${mc.n} 檔`);
     check(rc.hid && /區域/.test(rc.first) && rc.t === '美國｜市值' && rc.n === rc.want && rc.n > 0, `區域＋類別欄：預設隱藏、顯示時在最前（${rc.first}）、篩「${rc.t}」＝${rc.n} 檔`);
-    check(await page.evaluate(() => S.follow === true && document.getElementById('optFollow').checked), '槓桿跟原型預設開啟');
-    const follow = await page.evaluate(() => {
-      const shown = () => { const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('代碼'); return new Set([...document.querySelectorAll('#t tbody tr')].map(tr => tr.cells[ci].textContent.trim())); };
-      const run = (vals, follow) => { S.filters.類 = {vals}; S.follow = follow; render(); const s = shown(); return ['TMF', 'QLD', 'TLT', 'SOXL', 'QQQ'].filter(c => s.has(c)).join(','); };
-      const out = {off: run(['槓桿', '債券'], false), on: run(['槓桿', '債券'], true), onOnly: run(['槓桿'], true), onMkt: run(['槓桿', '市值'], true), onBond: run(['債券'], true), offOnly: run(['槓桿'], false)};
-      delete S.filters.類; S.follow = false; render();
+    // 參考項目（台積電、反一、VT）：預設都顯示，取消勾選就隱藏；與類別篩選並用
+    const ref = await page.evaluate(() => {
+      const shown = () => { const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('代碼'); return new Set([...document.querySelectorAll('#t tbody tr')].map(t => t.cells[ci].textContent.trim())); };
+      const has = (s, c) => s.has(c), inv = DATA.rows.find(r => tagsOf(r)[0] === '反一').代碼;
+      const set = ks => { document.querySelectorAll('#refBox input').forEach(b => { if (b.checked !== ks.includes(b.dataset.ref)) b.click(); }); };
+      const out = {def:[...document.querySelectorAll('#refBox input')].every(b => b.checked), all:['2330', 'VT', inv].every(c => has(shown(), c))};
+      set(['VT', '反一']); out.noTsmc = !has(shown(), '2330') && has(shown(), 'VT') && has(shown(), inv);
+      set(['2330']); out.onlyTsmc = has(shown(), '2330') && !has(shown(), 'VT') && !has(shown(), inv) && DATA.rows.filter(r => tagsOf(r)[0] === '反一').every(r => !has(shown(), r.代碼));
+      set(['2330', 'VT', '反一']); out.back = ['2330', 'VT', inv].every(c => has(shown(), c)) && S.hideRef.length === 0;
       return out;
     });
-    check(follow.off === 'TMF,QLD,TLT,SOXL' && follow.on === 'TMF,TLT' && follow.onOnly === '' && follow.onMkt === 'QLD,QQQ' && follow.onBond === 'TLT' && follow.offOnly === 'TMF,QLD,SOXL',
-      `槓桿跟原型：關閉時槓桿全顯示（${follow.off}）；開啟後勾槓桿＋債券只留 ${follow.on}、只勾槓桿 ${JSON.stringify(follow.onOnly)}、槓桿＋市值 ${follow.onMkt}`);
+    check(ref.def && ref.all && ref.noTsmc && ref.onlyTsmc && ref.back, `參考項目（台積電、反一、VT）：預設全顯示、取消勾選隱藏（${JSON.stringify(ref)}）`);
     // 排名上色：各欄最高 1/5 粗體紅（rk-up）、最低 1/5 墨綠（rk-dn）；回撤、距高點只標最差，距低點只標最高
     const rankCol = name => page.$$eval('#t tbody tr', (trs, name) => {
       const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf(name);
