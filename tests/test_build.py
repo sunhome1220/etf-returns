@@ -91,6 +91,20 @@ class Parsing(unittest.TestCase):
             "00981A": {"v": 22.1, "prev": 22.1, "d": "20261126", "t": "10:00:00", "u": None},
         })
 
+    def test_simulate_leveraged(self):
+        base = {"meta": {"symbol": "VT"}, "timestamp": [0, 86400, 172800, 432000],
+                "indicators": {"adjclose": [{"adjclose": [100.0, 101.0, None, 103.02]}]}}
+        # 兩倍、利率與費用都 0：每個區間報酬＝2 倍原型報酬（跳過缺值）
+        r = build.simulate_leveraged(base, 2, 0, 0)
+        v = r["indicators"]["adjclose"][0]["adjclose"]
+        self.assertEqual(r["timestamp"], [0, 86400, 432000])
+        self.assertAlmostEqual(v[1], 102.0, places=6)                       # +1% → +2%
+        self.assertAlmostEqual(v[2], 102.0 * (1 + 2 * (103.02 / 101 - 1)), places=4)
+        # 有費用：每天扣 ((2−1)×3% + 0.6%) ÷ 365
+        c = build.simulate_leveraged(base, 2, 3, 0.6)["indicators"]["adjclose"][0]["adjclose"]
+        self.assertAlmostEqual(c[1], 100 * (1 + 0.02 - 0.036 / 365), places=5)
+        self.assertEqual(build.simulate_leveraged({"meta": {}, "timestamp": [0], "indicators": {"adjclose": [{"adjclose": [1.0]}]}}, 2, 0, 0), None)
+
     def test_real_listed(self):
         d = dt.date
         self.assertEqual(build.real_listed(d(2009, 1, 5), "2003"), None)             # 0050：Yahoo 歷史不足
