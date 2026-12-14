@@ -28,7 +28,7 @@ const RISK = [['hi52', '距52週<br>高點'], ['lo52', '距52週<br>低點'], ['
 // 每個欄位：sort = 排序值，text = 顯示/篩選文字
 const REFS = ['2330', '反一', 'VT'];
 const isRef = (r, k) => k === '反一' ? tagsOf(r)[0] === '反一' : r.代碼 === k;   // 參考項目：台積電 2330、反一（主要類別）、VT
-const NO_LISTING = ['外匯', '加密貨幣'], noListing = r => NO_LISTING.includes(r.mkt);
+const NO_LISTING = ['外匯', '加密貨幣', '模擬'], noListing = r => NO_LISTING.includes(r.mkt);
 const cols = [
   // 區域＋主要類別（如「美國｜市值」）：預設隱藏，叫出來後可用欄名的篩選一次勾選特定組合（完整類別在滑鼠提示）
   // 掛牌市場＋主要類別（如「台股｜主動」）：預設隱藏，叫出來後可用欄名的篩選一次勾選特定組合（例：台股｜高息、美股｜市值）

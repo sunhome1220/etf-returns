@@ -85,6 +85,7 @@ function scaleTwse(r, q) {
 }
 // 證交所指數：加權指數用證交所即時報價（代碼 t00，需新版資料代理）；
 // 報酬指數有即時值就用，沒有就以加權指數漲跌估算（除息日當天會略低於實際）
+const isSim = r => /^SIM:/i.test(r.Yahoo代號 || '');   // 模擬標的（排程用原型算出，沒有即時報價）
 const isIdx = r => /^TWSE:/i.test(r.Yahoo代號 || '');
 const IX0 = (({price, date}) => ({price, date}))(BASE.find(r => r.代碼 === 'IX0001') || {});   // 排程時的加權指數
 function idxQuote(r, iq) {
@@ -127,7 +128,7 @@ async function liveRefresh() {
   const long = needLong();
   // 台股收盤後已取得收盤價的不再重抓；證交所指數另外處理
   const twOpen = marketsOpen().tw, done = r => (isTW(r) || isIdx(r)) && r._final && !twOpen;
-  const todo = BASE.filter(r => r.symbol && !r.error && !isIdx(r) && !done(r));
+  const todo = BASE.filter(r => r.symbol && !r.error && !isIdx(r) && !isSim(r) && !done(r));
   const idx = BASE.filter(r => isIdx(r) && !r.error && !done(r));
   if (!todo.length && !idx.length) return refreshGenText();
   Object.assign(LIVE, {state:'loading', ok:0, fail:0});

@@ -24,7 +24,31 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
+def simulate_leveraged(base, lev, fin_pct, fee_pct):
+    """用原型的每日還原價報酬模擬「每日重設 lev 倍」的總報酬指數（起點 100，不配息）：
+    每日報酬 = lev × 原型報酬 − 費用（((lev−1) × 借貸利率 + 管理費) ÷ 365 × 與前一筆相隔的日曆日）。
+    回傳與 Yahoo chart 同結構的 dict，讓後面的報酬率、風險計算照舊使用。"""
+    ts = base["timestamp"]
+    adj = base["indicators"]["adjclose"][0]["adjclose"]
+    pts = [(t, a) for t, a in zip(ts, adj) if a]
+    if len(pts) < 2:
+        return None
+    level, out_t, out_v = 100.0, [pts[0][0]], [100.0]
+    for (t0, a0), (t1, a1) in zip(pts, pts[1:]):
+        cost = ((lev - 1) * fin_pct + fee_pct) / 100 * (t1 - t0) / 86400 / 365
+        level *= max(1 + lev * (a1 / a0 - 1) - cost, 0)
+        out_t.append(t1)
+        out_v.append(round(level, 6))
+    meta = dict(base["meta"], exchangeTimezoneName="SIM", instrumentType="ETF", regularMarketPrice=out_v[-1],
+                firstTradeDate=out_t[0], chartPreviousClose=out_v[-2])
+    return {"meta": meta, "timestamp": out_t, "indicators": {"quote": [{"close": out_v}], "adjclose": [{"adjclose": out_v}]}, "events": {}}
+
+
 def fetch_chart(symbol, start_year=None, period1=None):
+    m = re.fullmatch(r"SIM:([A-Za-z0-9.^=\-]+):([\d.]+):([\d.]+):([\d.]+)", symbol or "", re.I)
+    if m:   # 模擬標的（如 SIM:VT:2:3:0.6＝VT 的 2 倍、借貸利率 3%、管理費 0.6%）
+        base = fetch_chart(m.group(1), start_year, period1)
+        return simulate_leveraged(base, float(m.group(2)), float(m.group(3)), float(m.group(4))) if base else None
     p1 = period1 or int(dt.datetime(start_year - 1, 12, 1).timestamp())
     p2 = int(dt.datetime.now().timestamp()) + 86400
     url = ("https://query1.finance.yahoo.com/v8/finance/chart/%s"
@@ -37,6 +61,8 @@ def fetch_chart(symbol, start_year=None, period1=None):
 
 
 def prev_close(symbol):
+    if str(symbol).upper().startswith("SIM:"):
+        return None
     url = "https://query1.finance.yahoo.com/v8/finance/chart/%s?range=1d&interval=1d" % symbol
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
@@ -47,7 +73,8 @@ def prev_close(symbol):
 
 MARKETS = {"Asia/Taipei": ("台股", "台北"), "America/New_York": ("美股", "紐約"),
            "Europe/London": ("英股", "倫敦"),
-           "UTC": ("加密貨幣", "UTC"), "Etc/UTC": ("加密貨幣", "UTC")}   # 比特幣等（Yahoo 的 XXX-USD），24 小時交易
+           "UTC": ("加密貨幣", "UTC"), "Etc/UTC": ("加密貨幣", "UTC"),
+           "SIM": ("模擬", "模擬")}   # 比特幣等（Yahoo 的 XXX-USD），24 小時交易
 TPE = dt.timezone(dt.timedelta(hours=8))
 
 
@@ -654,7 +681,7 @@ FIRST_YEAR = 2008   # 資料起點：Yahoo 台股 ETF 歷史多半從 2008／200
 DEFAULT_YEARS = dt.date.today().year - FIRST_YEAR + 1   # 2008 年到今年
 CSV_PATH = os.path.join(HERE, "stocks.csv")
 CSV_FIELDS = ["區", "類", "代碼", "名稱", "除息", "Yahoo代號", "成立"]
-MARKET_ORDER = ["台股", "美股", "英股", "外匯", "加密貨幣"]
+MARKET_ORDER = ["台股", "美股", "英股", "外匯", "加密貨幣", "模擬"]
 
 
 def get_years(n=DEFAULT_YEARS):
