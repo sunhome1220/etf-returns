@@ -271,7 +271,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return {max: Math.max(...vals), first};
     });
     check(vw && vw.n >= 5 && atMost20(vw.up, vw.n) && atMost20(vw.dn, vw.n) && vwMax.first.length >= 1 && vwMax.first.every(v => v === vwMax.max), `排名範圍選「目前篩選」（搜尋「主動」）：${vw && vw.n} 列中紅 ${vw && vw.up}／墨綠 ${vw && vw.dn}，第一名是這些列的最高值`);
-    await page.fill('#q', 'VT'); await page.waitForTimeout(200);   // 篩到不到 5 列：不標色
+    await page.fill('#q', 'VWRA'); await page.waitForTimeout(200);   // 篩到不到 5 列：不標色
     const few = await page.$$eval('#t tbody tr', trs => ({rows: trs.length, ranked: document.querySelectorAll('#t tbody td[class*="rk-"], #t tbody td.vol-hi').length}));
     check(few.rows < 5 && few.ranked === 0, `排名範圍選「目前篩選」，不到 5 列時不標色（${few.rows} 列）`);
     await page.fill('#q', ''); await page.selectOption('#rankMode', 'off'); await page.waitForTimeout(200);
