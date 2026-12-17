@@ -173,13 +173,13 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     // 參考項目（台積電、反一、VT）：勾選＝一律顯示（無視其他篩選），沒勾＝隱藏（預設）
     const ref = await page.evaluate(() => {
       const shown = () => { const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('代碼'); return new Set([...document.querySelectorAll('#t tbody tr')].map(t => t.cells[ci].textContent.trim())); };
-      const invs = DATA.rows.filter(r => tagsOf(r)[0] === '反一').map(r => r.代碼), set = ks => { document.querySelectorAll('#refBox input').forEach(b => { if (b.checked !== ks.includes(b.dataset.ref)) b.click(); }); };
+      const invs = DATA.rows.filter(r => ['反一', '報酬指數'].includes(tagsOf(r)[0])).map(r => r.代碼), set = ks => { document.querySelectorAll('#refBox input').forEach(b => { if (b.checked !== ks.includes(b.dataset.ref)) b.click(); }); };
       const out = {};
       set([]); out.def = ['2330', 'VT', ...invs].every(c => !shown().has(c));                       // 沒勾＝隱藏
       set(['2330']); out.one = shown().has('2330') && !shown().has('VT') && invs.every(c => !shown().has(c));
       S.filters.類 = {vals:['高息']}; render(); out.ignore = shown().has('2330');                    // 無視類別篩選
       document.getElementById('q').value = 'zzzz'; render(); out.ignoreQ = shown().has('2330') && shown().size === 1;   // 無視搜尋
-      document.getElementById('q').value = ''; delete S.filters.類; set(['2330', 'VT', '反一']); out.all = ['2330', 'VT', ...invs].every(c => shown().has(c));
+      document.getElementById('q').value = ''; delete S.filters.類; set(REFS); out.all = ['2330', 'VT', ...invs].every(c => shown().has(c));
       return out;
     });
     check(Object.values(ref).every(Boolean), `參考項目（台積電、反一、VT）：預設隱藏、勾選一律顯示且無視其他條件（${JSON.stringify(ref)}）`);
@@ -271,6 +271,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return {max: Math.max(...vals), first};
     });
     check(vw && vw.n >= 5 && atMost20(vw.up, vw.n) && atMost20(vw.dn, vw.n) && vwMax.first.length >= 1 && vwMax.first.every(v => v === vwMax.max), `排名範圍選「目前篩選」（搜尋「主動」）：${vw && vw.n} 列中紅 ${vw && vw.up}／墨綠 ${vw && vw.dn}，第一名是這些列的最高值`);
+    await page.evaluate(() => { S.showRef = []; render(); });   // 參考項目勾選時不受搜尋影響，先隱藏
     await page.fill('#q', 'VWRA'); await page.waitForTimeout(200);   // 篩到不到 5 列：不標色
     const few = await page.$$eval('#t tbody tr', trs => ({rows: trs.length, ranked: document.querySelectorAll('#t tbody td[class*="rk-"], #t tbody td.vol-hi').length}));
     check(few.rows < 5 && few.ranked === 0, `排名範圍選「目前篩選」，不到 5 列時不標色（${few.rows} 列）`);
