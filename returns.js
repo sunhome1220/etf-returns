@@ -61,6 +61,10 @@ rfEl.addEventListener('change', () => { const v = parseFloat(rfEl.value); S.rf =
 const issuerEl = document.getElementById('optIssuer');
 issuerEl.checked = S.issuer;
 issuerEl.addEventListener('change', () => { S.issuer = issuerEl.checked; render(); });
+const protoEl = document.getElementById('optProto');   // 槓桿／反一原型
+if (!PAGE.custom) protoEl.style.display = 'none';
+protoEl.value = S.proto;
+protoEl.addEventListener('change', () => { S.proto = protoEl.value; render(); });
 const refBox = document.getElementById('refBox');   // 參考項目：台積電、反一、VT 顯示／隱藏
 if (!PAGE.custom) refBox.style.display = 'none';
 refBox.querySelectorAll('input').forEach(b => {

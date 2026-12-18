@@ -130,6 +130,7 @@ S.view = S.view === 'recent' ? 'recent' : 'year';   // 'year' 各年度 | 'recen
 S.cum = !!S.cum; S.ann = !!S.ann;    // 近期是否顯示近三年／近五年的累積、年化（預設不顯示，避免太寬）
 S.showRef = Array.isArray(S.showRef) ? S.showRef.filter(k => REFS.includes(k)) : [];   // 參考項目（台積電、反一、VT）：勾選＝一律顯示（無視其他條件），沒勾＝一律隱藏（預設）
 delete S.hideRef; delete S.follow;
+S.proto = ['市值', '主題', '個股', '債券'].includes(S.proto) ? S.proto : '';   // 槓桿／反一的原型（類別欄的第二個類別）：空白＝不限
 S.rank = ['off', 'all', 'view'].includes(S.rank) ? S.rank : 'all';   // 排名顏色的範圍：all 整份清單（預設）、view 目前篩選的結果、off 關閉
 S.swap = !!S.swap;                   // 排名顏色紅綠對調（預設紅＝最高、綠＝最低；對調後綠＝最高、紅＝最低）
 S.rf = Number.isFinite(S.rf) && S.rf >= 0 && S.rf <= 20 ? S.rf : 1.5;   // Sharpe 的無風險利率（年利率 %，預設 1.5）
