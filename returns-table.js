@@ -59,6 +59,7 @@ function filtered(exceptKey) {
   return DATA.rows.filter(r => {
     const ref = PAGE.custom ? REFS.find(k => isRef(r, k)) : null;   // 參考項目（台積電、反一、VT）：勾選＝一律顯示、沒勾＝一律隱藏，不看其他篩選
     if (ref) return S.showRef.includes(ref);
+    if (S.proto && ['槓桿', '反一'].includes(tagsOf(r)[0]) && tagsOf(r)[1] !== S.proto) return false;   // 槓桿／反一原型：只留選定的原型
     return Object.entries(S.filters).every(([k, f]) => k === exceptKey || !colByKey[k] || !inView(colByKey[k]) || passFilter(r, colByKey[k], f)) &&
       (!q || (r.代碼 + r.名稱).toLowerCase().includes(q));
   });

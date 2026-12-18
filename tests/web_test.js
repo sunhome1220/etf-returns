@@ -183,6 +183,18 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return out;
     });
     check(Object.values(ref).every(Boolean), `參考項目（台積電、反一、VT）：預設隱藏、勾選一律顯示且無視其他條件（${JSON.stringify(ref)}）`);
+    // 槓桿／反一原型：只留選定原型的槓桿、反一，其他類別不受影響
+    const pr = await page.evaluate(() => {
+      const shown = () => { const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf('代碼'); return new Set([...document.querySelectorAll('#t tbody tr')].map(t => t.cells[ci].textContent.trim())); };
+      const lev = DATA.rows.filter(r => tagsOf(r)[0] === '槓桿'), out = {};   // 反一屬於「參考項目」，勾選時不受原型影響，這裡只測槓桿
+      const pick = v => { const el = document.getElementById('optProto'); el.value = v; el.dispatchEvent(new Event('change')); };
+      pick('個股'); const s1 = shown();
+      out.stock = lev.filter(r => tagsOf(r)[1] === '個股').every(r => s1.has(r.代碼)) && lev.filter(r => tagsOf(r)[1] !== '個股').every(r => !s1.has(r.代碼));
+      out.others = DATA.rows.filter(r => !['槓桿', '反一'].includes(tagsOf(r)[0]) && !REFS.some(k => isRef(r, k))).every(r => s1.has(r.代碼) || !r.代碼);
+      pick(''); const s0 = shown(); out.all = lev.every(r => s0.has(r.代碼));
+      return out;
+    });
+    check(pr.stock && pr.all, `槓桿／反一原型：選「個股」只留個股槓桿、選「全部」還原（${JSON.stringify(pr)}）`);
     // 排名上色：各欄最高 1/5 粗體紅（rk-up）、最低 1/5 墨綠（rk-dn）；回撤、距高點只標最差，距低點只標最高
     const rankCol = name => page.$$eval('#t tbody tr', (trs, name) => {
       const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf(name);
