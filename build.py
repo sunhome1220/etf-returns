@@ -13,12 +13,13 @@ import datetime as dt
 import json
 import os
 import re
-import threading
 import time
 import http.cookiejar
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+
+from twse import TWSE_INDEX, twse_month, twse_series
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 UA = {"User-Agent": "Mozilla/5.0"}
@@ -345,6 +346,36 @@ def risk_stats(pts, divs, keys=None):
     return out
 
 
+def fix_splits(pts, divs):
+    """Yahoo 有時漏掉分割調整：台股單日漲跌幅有限制，單日變動 >40% 視為分割/合併。
+    就地調整 pts（還原價、收盤價），回傳配息金額同樣調整後的 divs。"""
+    def split_n(r):
+        n = round(r) if r > 1 else 1 / round(1 / r)
+        return n if (r > 1.6 or r < 0.6) and abs(r / n - 1) < 0.12 else None
+    for i in range(len(pts) - 1, 0, -1):
+        n = split_n(pts[i - 1][2] / pts[i][2])
+        if n:
+            pts[:i] = [(d, c, a / n) for d, c, a in pts[:i]]
+        n = split_n(pts[i - 1][1] / pts[i][1])  # 收盤價與當時的配息金額同樣調整
+        if n:
+            pts[:i] = [(d, c / n, a) for d, c, a in pts[:i]]
+            divs = [(d, v / n if d < pts[i][0] else v) for d, v in divs]
+    return divs
+
+
+def append_latest_bar(pts, data, off):
+    """Yahoo 有時缺最後一根日K（例如除息日當天）：用最新成交價補上（就地修改 pts），期間除息一併計入還原價。"""
+    meta = data["meta"]
+    rmt, last_px = meta.get("regularMarketTime"), meta.get("regularMarketPrice")
+    if rmt and last_px:
+        d_now = utc_date(rmt + off)
+        d_last, c_last, a_last = pts[-1]
+        if d_now > d_last:
+            div = sum(ev["amount"] for ev in (data.get("events") or {}).get("dividends", {}).values()
+                      if d_last < utc_date(ev["date"] + off) <= d_now)
+            pts.append((d_now, last_px, a_last * (last_px + div) / c_last))
+
+
 def analyze(row, years, hist=None):
     hist = {} if hist is None else hist
     key = hist_key(row)
@@ -389,29 +420,10 @@ def analyze(row, years, hist=None):
     divs = sorted((utc_date(ev["date"] + off), ev["amount"])
                   for ev in (data.get("events") or {}).get("dividends", {}).values())
 
-    # Yahoo 有時漏掉分割調整：台股單日漲跌幅有限制，單日變動 >40% 視為分割/合併
-    def split_n(r):
-        n = round(r) if r > 1 else 1 / round(1 / r)
-        return n if (r > 1.6 or r < 0.6) and abs(r / n - 1) < 0.12 else None
-    for i in range(len(pts) - 1, 0, -1):
-        n = split_n(pts[i - 1][2] / pts[i][2])
-        if n:
-            pts[:i] = [(d, c, a / n) for d, c, a in pts[:i]]
-        n = split_n(pts[i - 1][1] / pts[i][1])  # 收盤價與當時的配息金額同樣調整
-        if n:
-            pts[:i] = [(d, c / n, a) for d, c, a in pts[:i]]
-            divs = [(d, v / n if d < pts[i][0] else v) for d, v in divs]
+    divs = fix_splits(pts, divs)
 
-    # Yahoo 有時缺最後一根日K（例如除息日當天）：用最新成交價補上，期間除息一併計入還原價
     meta = data["meta"]
-    rmt, last_px = meta.get("regularMarketTime"), meta.get("regularMarketPrice")
-    if rmt and last_px:
-        d_now = utc_date(rmt + off)
-        d_last, c_last, a_last = pts[-1]
-        if d_now > d_last:
-            div = sum(ev["amount"] for ev in (data.get("events") or {}).get("dividends", {}).values()
-                      if d_last < utc_date(ev["date"] + off) <= d_now)
-            pts.append((d_now, last_px, a_last * (last_px + div) / c_last))
+    append_latest_bar(pts, data, off)
 
     # Yahoo 偶爾缺台股新上市標的的歷史日K（最早交易日比資料起點早一週以上，且不是查詢範圍造成的）：
     # 改用證交所每日收盤價與除息紀錄
@@ -502,93 +514,6 @@ def div_months(ds, young):
             step = idx[1] - idx[0]
             return ",".join(str(m) for m in sorted({(idx[0] + k * step) % 12 + 1 for k in range(12 // step)}))
     return ",".join(str(m) for m in months) if months else "無"
-
-
-# ---- 證交所指數（stocks.csv 的 Yahoo代號 填 TWSE:IR0001 / TWSE:IX0001）----
-TWSE_INDEX = {
-    "IR0001": ("MFI94U", 1),        # 發行量加權股價報酬指數（含息）
-    "IX0001": ("MI_5MINS_HIST", 4),  # 發行量加權股價指數（收盤）
-}
-_twse_lock = threading.Lock()
-
-
-def twse_month(ep, col, y, m):
-    """某月每日指數 [(date, value)]；證交所有流量限制，序列化並間隔呼叫。"""
-    j = twse_get("https://www.twse.com.tw/rwd/zh/TAIEX/%s?date=%04d%02d01&response=json" % (ep, y, m))
-    out = []
-    for rec in j.get("data") or []:
-        ry, rm, rd = (int(x) for x in rec[0].split("/"))
-        out.append((dt.date(ry + 1911, rm, rd), float(rec[col].replace(",", ""))))
-    return out
-
-
-def twse_json(path, **qs):
-    """證交所 rwd API；有流量限制，與指數查詢共用鎖並間隔呼叫。"""
-    return twse_get("https://www.twse.com.tw/rwd/zh/%s?%s&response=json" % (path, "&".join("%s=%s" % kv for kv in qs.items())))
-
-
-def twse_get(url, tries=3):
-    """證交所 rwd API：序列化並間隔呼叫；偶發失敗（逾時、流量限制）時等幾秒重試。"""
-    for i in range(tries):
-        try:
-            with _twse_lock:
-                time.sleep(1)
-                with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-                    return json.load(r)
-        except Exception:
-            if i == tries - 1:
-                raise
-            time.sleep(3 * (i + 1))
-
-
-def roc_date(s):
-    """民國日期（115/07/17 或 115年07月17日）→ date"""
-    y, m, d = (int(x) for x in re.findall(r"\d+", s)[:3])
-    return dt.date(y + 1911, m, d)
-
-
-def twse_series(code, start):
-    """證交所上市個股／ETF 從 start 起的每日收盤與除息 → (pts, divs)。
-    pts = [(date, 收盤, 還原價)]，還原價依除息自行計算（除息前的價格乘上 1 − 息值 ÷ 前一日收盤）。"""
-    closes = {}
-    y, m, today = start.year, start.month, dt.date.today()
-    while (y, m) <= (today.year, today.month):
-        j = twse_json("afterTrading/STOCK_DAY", date="%04d%02d01" % (y, m), stockNo=code)
-        fields = j.get("fields") or []
-        ci = fields.index("收盤價") if "收盤價" in fields else 6
-        for rec in j.get("data") or []:
-            try:
-                closes[roc_date(rec[0])] = float(rec[ci].replace(",", ""))
-            except (ValueError, IndexError):
-                pass   # 停牌等沒有收盤價的日子
-        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-    days = sorted(d for d in closes if d >= start)
-    if not days:
-        return [], []
-
-    divs = []
-    j = twse_json("exRight/TWT49U", startDate=start.strftime("%Y%m%d"), endDate=today.strftime("%Y%m%d"))
-    fields = j.get("fields") or []
-    if {"資料日期", "股票代號", "權值+息值"} <= set(fields):
-        di, ki, vi = fields.index("資料日期"), fields.index("股票代號"), fields.index("權值+息值")
-        for rec in j.get("data") or []:
-            if str(rec[ki]).strip() == code:
-                try:
-                    divs.append((roc_date(rec[di]), float(str(rec[vi]).replace(",", ""))))
-                except ValueError:
-                    pass
-    divs.sort()
-
-    pts, factor = [], 1.0
-    for d in reversed(days):
-        pts.append((d, closes[d], closes[d] * factor))
-        for dd, v in divs:   # 這天就是除息日：更早的價格要乘上除息調整係數
-            if dd == d:
-                prev = [x for x in days if x < d]
-                if prev:
-                    factor *= 1 - v / closes[prev[-1]]
-    pts.reverse()
-    return pts, divs
 
 
 def analyze_twse(row, years, hist, key, cached, missing):

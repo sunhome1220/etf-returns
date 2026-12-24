@@ -18,6 +18,7 @@
 | `compare.html` / `compare.js` | 「主動型比較」頁；讀 `build.py` 產生的 `compare.json`（類別「主動」與 0050 的每日收盤、還原價、除息，以及台灣報酬指數每日值）|
 | `watchlist.html` / `watchlist.js` | 「我的追蹤清單」；使用者自訂項目存在瀏覽器 |
 | `worker.js` | Cloudflare Worker（資料代理），網址在 `proxy.txt`。**使用者要自己到 Cloudflare 貼上部署**，改了要附完整程式碼請他部署 |
+| `twse.py` | 證交所資料讀取（指數每日值、個股／ETF 每日收盤與除息、流量限制鎖與重試），由 `build.py` 引入 |
 | `tools/code_size.py` | 程式規模檢查：列出超過門檻的檔案與函式（重構建議的依據） |
 | `tests/` | 自動測試：`test_build.py`（Python 計算）、`web_test.js`（Playwright 網頁）、`fixtures/calc_cases.json`（Python 與網頁共用的計算案例）。PR 會由 `.github/workflows/test.yml` 自動執行 |
 | `.github/workflows/update.yml` | 「更新報酬率」：平日台北 15:17、06:17（常延遲數小時），可手動觸發 |
