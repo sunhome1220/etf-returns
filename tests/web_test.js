@@ -195,6 +195,12 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return out;
     });
     check(pr.stock && pr.all, `槓桿／反一原型：選「個股」只留個股槓桿、選「全部」還原（${JSON.stringify(pr)}）`);
+    // 近兩年、近十年（累積／年化）欄位；年化＝累積換算
+    const yr = await page.evaluate(() => {
+      const pk = ['py2', 'py2a', 'py10', 'py10a'].every(k => colByKey[k]);
+      return {pk, ann:colByKey.py2a.get({recent:{y2:{v:21, s:21}}}).sort};
+    });
+    check(yr.pk && Math.abs(yr.ann - (Math.sqrt(1.21) - 1) * 100) < 1e-6, `近兩年／近十年欄位存在，年化由累積換算（${JSON.stringify(yr)}）`);
     // 證交所即時報價：開盤前（09:00 以前）沒有成交價時不能用委買價；開盤後沒成交才用委買價
     const mq = await page.evaluate(async () => {
       MK.setProxy('http://mock.local'); const f = window.fetch;

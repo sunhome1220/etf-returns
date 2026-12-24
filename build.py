@@ -177,7 +177,7 @@ def year_returns(years, end_of, listed, first_val, simple=None):
 
 
 # 近期報酬率：以最新收盤日往回推日曆日，起點取該日（或之前最後一個交易日）收盤
-PERIODS = [("w1", 0, 7), ("m1", 1, 0), ("m3", 3, 0), ("m6", 6, 0), ("y1", 12, 0), ("y3", 36, 0), ("y5", 60, 0)]
+PERIODS = [("w1", 0, 7), ("m1", 1, 0), ("m3", 3, 0), ("m6", 6, 0), ("y1", 12, 0), ("y2", 24, 0), ("y3", 36, 0), ("y5", 60, 0), ("y10", 120, 0)]
 
 
 def add_months(d, n):
@@ -360,7 +360,7 @@ def analyze(row, years, hist=None):
     missing = [y for y in years[1:] if str(y) not in done or ("v" in done[str(y)] and "s" not in done[str(y)])]
 
     # 有缺的年度才抓更早的資料；否則抓近五年多（近期報酬率最長五年 + 今年報酬 + 除息月份）
-    recent = int(dt.datetime.now().timestamp()) - (5 * 366 + 20) * 86400
+    recent = int(dt.datetime.now().timestamp()) - (10 * 366 + 20) * 86400
     p1 = min(int(dt.datetime(min(missing) - 1, 12, 1).timestamp()), recent) if missing else recent
     data, symbol = None, None
     for s in yahoo_symbols(row):

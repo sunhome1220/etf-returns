@@ -23,7 +23,8 @@ function yearValue(r, y) {
   return {sort:v, text:fmtPct(v), partial:x.partial};
 }
 const PERIODS = [['w1', '近一週'], ['m1', '近一月'], ['m3', '近三月'], ['m6', '近半年'], ['y1', '近一年'],
-  ['y3', '近三年<br>累積'], ['y3a', '近三年<br>年化', 3], ['y5', '近五年<br>累積'], ['y5a', '近五年<br>年化', 5]];
+  ['y2', '近兩年<br>累積'], ['y2a', '近兩年<br>年化', 2], ['y3', '近三年<br>累積'], ['y3a', '近三年<br>年化', 3], ['y5', '近五年<br>累積'], ['y5a', '近五年<br>年化', 5],
+  ['y10', '近十年<br>累積'], ['y10a', '近十年<br>年化', 10]];
 const RISK = [['hi52', '距52週<br>高點'], ['lo52', '距52週<br>低點'], ['mdd1', '近一年<br>最大回撤'], ['mdd3', '近三年<br>最大回撤'], ['vol', '近一年<br>年化波動'], ['volYtd', '今年<br>年化波動']];
 // 每個欄位：sort = 排序值，text = 顯示/篩選文字
 const REFS = ['2330', '反一', '報酬指數', 'VT'];
@@ -70,8 +71,8 @@ const cols = [
   {k:'pytd', period:true, multi:'ytd', label:'今年', num:true, get:r => yearValue(r, years[0])},
   // 近期報酬率；n = 年化的年數
   // multi：近三年／近五年的累積（cum）、年化（ann），由查詢選項決定是否顯示
-  ...PERIODS.map(([k, label, n]) => ({k:'p' + k, period:true, multi:n ? 'ann' : /^y[35]$/.test(k) ? 'cum' : null, label, num:true, get:r => {
-    const x = r.recent && r.recent[n ? k.slice(0, 2) : k];
+  ...PERIODS.map(([k, label, n]) => ({k:'p' + k, period:true, multi:n ? 'ann' : /^y(2|3|5|10)$/.test(k) ? 'cum' : null, label, num:true, get:r => {
+    const x = r.recent && r.recent[n ? k.slice(0, -1) : k];
     if (!x) return {sort:null, text:'(空白)'};
     if (x.note) return {sort:null, text:x.note};
     let v = pickV(x);

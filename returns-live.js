@@ -115,7 +115,7 @@ async function liveQuote(r, long, q) {
   const y = years[0];
   // 起訖固定到「日」，讓 Worker 快取可以共用（約 5 分鐘）。
   // 一般從前年 12/15 起（涵蓋去年底與近一年）；近期模式要近五年，從六年前 12/15 起
-  const p1 = Date.UTC(y - (long ? 6 : 2), 11, 15) / 1000, p2 = (Math.floor(Date.now() / 864e5) + 1) * 86400;
+  const p1 = Date.UTC(y - (long ? 11 : 2), 11, 15) / 1000, p2 = (Math.floor(Date.now() / 864e5) + 1) * 86400;
   const data = await WL.chart(r.symbol, `period1=${p1}&period2=${p2}&interval=1d&events=div%7Csplit`);
   if (!data) throw new Error('查無資料');
   const {meta, pts, divs} = parseChart(data);

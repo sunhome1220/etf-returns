@@ -36,7 +36,7 @@ function histGet() { try { return JSON.parse(localStorage.getItem('etf-hist')) |
 function histSet(h) { try { localStorage.setItem('etf-hist', JSON.stringify(h)); } catch (e) {} }
 
 // 近期報酬率（與 build.py recent_returns 相同）：以最新收盤日往回推日曆日，起點取該日或之前最後一個交易日收盤
-const PERIOD_DEF = {w1:[0, 7], m1:[1, 0], m3:[3, 0], m6:[6, 0], y1:[12, 0], y3:[36, 0], y5:[60, 0]};
+const PERIOD_DEF = {w1:[0, 7], m1:[1, 0], m3:[3, 0], m6:[6, 0], y1:[12, 0], y2:[24, 0], y3:[36, 0], y5:[60, 0], y10:[120, 0]};
 function recentReturns(pts, divs, keys = Object.keys(PERIOD_DEF)) {
   const end = pts[pts.length - 1], out = {};
   for (const k of keys) {
