@@ -21,10 +21,11 @@ const MK = (() => {
       const j = await fetch(`${px}/mis/${codes.slice(i, i + 30).join(',')}`).then(r => r.ok ? r.json() : null).catch(() => null);
       for (const q of (j && j.msgArray) || []) {
         const num = v => { const n = parseFloat(v); return n > 0 ? n : null; };
-        // 成交價；這一盤還沒成交（-）時用最佳買價
-        const price = num(q.z) ?? num((q.b || '').split('_')[0]);
-        if (!price || !q.d || !q.tlong) continue;
+        // 成交價；開盤後這一盤還沒成交（-）時用最佳買價。開盤前（09:00 以前）的委買價只是預掛單，不是成交價，
+        // 拿來和昨收比會算出假的漲跌，所以略過，沿用 Yahoo 的昨日收盤資料
         const hm = (q.t || '').slice(0, 5);
+        const price = num(q.z) ?? (hm >= '09:00' ? num((q.b || '').split('_')[0]) : null);
+        if (!price || !q.d || !q.tlong) continue;
         const day = `${q.d.slice(0, 4)}-${q.d.slice(4, 6)}-${q.d.slice(6, 8)}`, closed = hm >= '13:30';
         out[q.c] = {price, prev:num(q.y), day, closed, ts:closed ? Date.parse(`${day}T13:30:00+08:00`) / 1000 : Math.floor(+q.tlong / 1000)};
       }

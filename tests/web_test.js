@@ -195,6 +195,16 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return out;
     });
     check(pr.stock && pr.all, `槓桿／反一原型：選「個股」只留個股槓桿、選「全部」還原（${JSON.stringify(pr)}）`);
+    // 證交所即時報價：開盤前（09:00 以前）沒有成交價時不能用委買價；開盤後沒成交才用委買價
+    const mq = await page.evaluate(async () => {
+      MK.setProxy('http://mock.local'); const f = window.fetch;
+      const msg = (z, t) => ({msgArray:[{c:'00631L', z, b:'23.27_23.26_', y:'22.30', t, d:'20261224', tlong:'1766536620000'}]});
+      const run = async (z, t) => { window.fetch = async () => ({ok:true, json:async () => msg(z, t)}); const o = await MK.mis(['00631L']); return o['00631L'] || null; };
+      const pre = await run('-', '08:37:00'), open = await run('-', '09:30:00'), trade = await run('23.30', '08:37:00');
+      window.fetch = f; MK.setProxy('');
+      return {pre, open:open && open.price, trade:trade && trade.price};
+    });
+    check(mq.pre === null && mq.open === 23.27 && mq.trade === 23.3, `開盤前沒有成交價＝略過（不用委買價）、開盤後才用委買價（${JSON.stringify(mq)}）`);
     // 排名上色：各欄最高 1/5 粗體紅（rk-up）、最低 1/5 墨綠（rk-dn）；回撤、距高點只標最差，距低點只標最高
     const rankCol = name => page.$$eval('#t tbody tr', (trs, name) => {
       const hs = [...document.querySelectorAll('#t thead tr.cols th')].map(t => t.textContent.replace(/[⇅▼▲▾\s]/g, '')), ci = hs.indexOf(name);
