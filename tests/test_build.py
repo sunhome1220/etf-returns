@@ -96,6 +96,21 @@ class Splits(unittest.TestCase):
         self.assertAlmostEqual(pts[1][2], 140.9 / 8)
         self.assertAlmostEqual((24.42 / pts[1][1] - 1) * 100, 38.65, places=1)
 
+    def test_apply_splits_uses_event_ratio(self):
+        d = dt.date
+        mk = lambda: [(d(2025, 12, 31), 140.9, 140.9), (d(2026, 1, 2), 15.9, 15.9), (d(2026, 12, 24), 24.42, 24.42)]
+        pts = mk()
+        build.fix_splits(pts, [], [(d(2026, 1, 2), 8)])    # 有事件：直接用 8（價格落差 8.86 不影響）
+        self.assertAlmostEqual(pts[0][1], 140.9 / 8)
+        adj = [(d(2025, 12, 31), 17.61, 17.61), (d(2026, 1, 2), 15.9, 15.9)]
+        build.fix_splits(adj, [], [(d(2026, 1, 2), 8)])    # Yahoo 已調整過：落差不像分割，不動
+        self.assertEqual(adj[0][1], 17.61)
+        flat = [(d(2018, 10, 17), 100.0, 100.0), (d(2018, 10, 18), 101.0, 101.0)]   # 鴻海：事件「1 拆 0.8」但價格沒有落差
+        build.fix_splits(flat, [], [(d(2018, 10, 18), 0.8)])
+        self.assertEqual(flat[0][1], 100.0)
+        data = {"events": {"splits": {"1": {"date": 1767312000, "numerator": 8, "denominator": 1}}}}
+        self.assertEqual(build.yahoo_splits(data, 28800), [(d(2026, 1, 2), 8.0)])
+
 
 class Parsing(unittest.TestCase):
     def test_parse_etf_nav(self):
