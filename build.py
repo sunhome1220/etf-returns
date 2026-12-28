@@ -361,15 +361,46 @@ def split_n(r):
     return n if r > 1 else 1 / n
 
 
-def fix_splits(pts, divs):
-    """Yahoo 有時漏掉分割調整：台股單日漲跌幅有限制，單日變動 >40% 視為分割/合併。
+def yahoo_splits(data, off, code=""):
+    """Yahoo 日K資料附的分割事件 → [(生效日, 比例)]（1 拆 8＝8、合併 4 → 1＝0.25），依日期排序。"""
+    out = []
+    for ev in ((data.get("events") or {}).get("splits") or {}).values():
+        num, den = ev.get("numerator"), ev.get("denominator")
+        if num and den:
+            out.append((utc_date(ev["date"] + off), num / den))
+    if out:
+        print("%s：Yahoo 分割事件 %s" % (code, "、".join("%s 1 拆 %.4g" % (d, r) for d, r in sorted(out))))
+    return sorted(out)
+
+
+def apply_splits(pts, divs, splits):
+    """依 Yahoo 的分割事件調整：生效日前後的價格落差接近事件比例，表示這段歷史沒被調整，
+    就用事件的真實比例（不是由價格推算）把更早的價格、還原價與配息金額調整過來；已調整過的不動。"""
+    for d, ratio in splits:
+        i = next((k for k, p in enumerate(pts) if p[0] >= d), None)
+        if not i:
+            continue
+        if abs(pts[i - 1][2] / pts[i][2] / ratio - 1) < 0.3:
+            pts[:i] = [(x, c, a / ratio) for x, c, a in pts[:i]]
+        if abs(pts[i - 1][1] / pts[i][1] / ratio - 1) < 0.3:
+            pts[:i] = [(x, c / ratio, a) for x, c, a in pts[:i]]
+            divs = [(x, v / ratio if x < pts[i][0] else v) for x, v in divs]
+    return divs
+
+
+def fix_splits(pts, divs, splits=()):
+    """分割調整：有 Yahoo 的分割事件就用事件的比例（apply_splits）；事件沒涵蓋、價格卻單日變動 >40% 的，
+    才退回推算（台股單日漲跌幅有限制，視為分割/合併，比例取最接近的常見值）並印出提醒。
     就地調整 pts（還原價、收盤價），回傳配息金額同樣調整後的 divs。"""
+    divs = apply_splits(pts, divs, splits)
     for i in range(len(pts) - 1, 0, -1):
         n = split_n(pts[i - 1][2] / pts[i][2])
         if n:
+            print("  分割事件缺漏，依價格推算 %s 拆 %.4g（調整還原價）" % (pts[i][0], n))
             pts[:i] = [(d, c, a / n) for d, c, a in pts[:i]]
         n = split_n(pts[i - 1][1] / pts[i][1])  # 收盤價與當時的配息金額同樣調整
         if n:
+            print("  分割事件缺漏，依價格推算 %s 拆 %.4g（調整收盤價）" % (pts[i][0], n))
             pts[:i] = [(d, c / n, a) for d, c, a in pts[:i]]
             divs = [(d, v / n if d < pts[i][0] else v) for d, v in divs]
     return divs
@@ -386,6 +417,22 @@ def append_latest_bar(pts, data, off):
             div = sum(ev["amount"] for ev in (data.get("events") or {}).get("dividends", {}).values()
                       if d_last < utc_date(ev["date"] + off) <= d_now)
             pts.append((d_now, last_px, a_last * (last_px + div) / c_last))
+
+
+def chart_info(row, data, off, symbol, splits):
+    """由 Yahoo 日K資料取出的列資訊：分割事件、代號、市場時間、名稱、成立日。
+    成立日：stocks.csv「成立」欄優先（Yahoo 台股資料最早只到 2000／2008 年，較舊的標的需手動填），否則用 Yahoo 最早交易日。"""
+    meta, out = data["meta"], {}
+    if splits:
+        out["splits"] = [[d.isoformat(), r] for d, r in splits]   # Yahoo 的分割事件（日期、比例）
+    out["symbol"] = symbol
+    out["_market"] = market_time(meta)
+    out["_yname"] = meta.get("shortName") or meta.get("longName")
+    if row.get("成立"):
+        out["since"] = row["成立"]
+    elif meta.get("firstTradeDate"):
+        out["since"] = utc_date(meta["firstTradeDate"] + off).isoformat()
+    return out
 
 
 def analyze(row, years, hist=None):
@@ -432,7 +479,8 @@ def analyze(row, years, hist=None):
     divs = sorted((utc_date(ev["date"] + off), ev["amount"])
                   for ev in (data.get("events") or {}).get("dividends", {}).values())
 
-    divs = fix_splits(pts, divs)
+    splits = yahoo_splits(data, off, row["代碼"])
+    divs = fix_splits(pts, divs, splits)
 
     meta = data["meta"]
     append_latest_bar(pts, data, off)
@@ -453,14 +501,7 @@ def analyze(row, years, hist=None):
                 pts, divs = tp, td
                 out["src"] = "twse"
 
-    out["symbol"] = symbol
-    out["_market"] = market_time(data["meta"])
-    out["_yname"] = data["meta"].get("shortName") or data["meta"].get("longName")
-    # 成立日：stocks.csv「成立」欄優先（Yahoo 台股資料最早只到 2000／2008 年，較舊的標的需手動填），否則用 Yahoo 最早交易日
-    if row.get("成立"):
-        out["since"] = row["成立"]
-    elif data["meta"].get("firstTradeDate"):
-        out["since"] = utc_date(data["meta"]["firstTradeDate"] + off).isoformat()
+    out.update(chart_info(row, data, off, symbol, splits))
     out["price"] = data["meta"].get("regularMarketPrice", pts[-1][1])
     prev = prev_close(symbol)
     out["chg"] = (out["price"] / prev - 1) * 100 if prev else None

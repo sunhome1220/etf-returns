@@ -111,7 +111,19 @@ function parseChart(data) {
   });
   if (!pts.length) return {meta, off, pts, divs};
   // Yahoo 漏掉的分割調整（收盤價與當時的配息金額同樣調整）
-  // 分割當天常同時有漲跌（如 1 拆 8 又跌 10%，r≈8.9），取最接近的常見比例（與 build.py split_n 相同）
+  // Yahoo 的分割事件：生效日前後的價格落差接近事件比例＝這段歷史沒被調整，就用事件的真實比例調整（與 build.py apply_splits 相同）
+  const splits = Object.values((data.events || {}).splits || {}).filter(ev => ev.numerator && ev.denominator)
+    .map(ev => ({day:new Date((ev.date + off) * 1000).toISOString().slice(0, 10), ratio:ev.numerator / ev.denominator})).sort((x, y) => x.day < y.day ? -1 : 1);
+  for (const sp of splits) {
+    const i = pts.findIndex(p => p.day >= sp.day);
+    if (i < 1) continue;
+    if (Math.abs(pts[i - 1].a / pts[i].a / sp.ratio - 1) < 0.3) for (let j = 0; j < i; j++) pts[j].a /= sp.ratio;
+    if (Math.abs(pts[i - 1].c / pts[i].c / sp.ratio - 1) < 0.3) {
+      for (let j = 0; j < i; j++) pts[j].c /= sp.ratio;
+      divs.forEach(dv => { if (dv.day < pts[i].day) dv.v /= sp.ratio; });
+    }
+  }
+  // 事件沒涵蓋的落差才退回推算：分割當天常同時有漲跌（如 1 拆 8 又跌 10%，r≈8.9），取最接近的常見比例（與 build.py split_n 相同）
   const RATIOS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100];
   const splitN = r => {
     if (!(r > 1.6 || r < 0.6)) return 0;

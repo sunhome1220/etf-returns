@@ -357,10 +357,10 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const spl = await page.evaluate(() => {
       const ts = [1735603200, 1735689600, 1767312000, 1798070400];   // 2024-12-31 ... 
       const c = [140, 140.9, 15.9, 24.42];
-      const j = {meta:{gmtoffset:28800}, timestamp:ts, indicators:{quote:[{close:c}], adjclose:[{adjclose:c}]}};
+      const j = {meta:{gmtoffset:28800}, timestamp:ts, indicators:{quote:[{close:c}], adjclose:[{adjclose:c}]}, events:{splits:{a:{date:1767312000, numerator:8, denominator:1}}}};
       return parseChart(j).pts.map(p => p.c);
     });
-    check(Math.abs(spl[1] - 140.9 / 8) < 1e-9 && spl[3] === 24.42, `分割比例取常見值 8（${spl[1]}）`);
+    check(Math.abs(spl[1] - 140.9 / 8) < 1e-9 && spl[3] === 24.42, `有分割事件：用事件比例 8，不用價格推算（${spl[1]}）`);
 
     // Python 與瀏覽器計算一致
     const diff = await page.evaluate(cases => {
