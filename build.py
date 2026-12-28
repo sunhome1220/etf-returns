@@ -346,12 +346,24 @@ def risk_stats(pts, divs, keys=None):
     return out
 
 
+SPLIT_RATIOS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100]   # 常見的分割比例（合併為其倒數）
+
+
+def split_n(r):
+    """前一日價格 ÷ 當日價格 r → 分割比例（拆 n 股為 n，合併 1/n）；不像分割回傳 None。
+    分割當天常同時有漲跌（例如 1 拆 8 又跌 10%，r≈8.9），所以取最接近的常見比例，不能直接四捨五入。"""
+    if not (r > 1.6 or r < 0.6):
+        return None
+    k = r if r > 1 else 1 / r
+    n = min(SPLIT_RATIOS, key=lambda x: abs(k / x - 1))
+    if abs(k / n - 1) >= 0.12:
+        return None
+    return n if r > 1 else 1 / n
+
+
 def fix_splits(pts, divs):
     """Yahoo 有時漏掉分割調整：台股單日漲跌幅有限制，單日變動 >40% 視為分割/合併。
     就地調整 pts（還原價、收盤價），回傳配息金額同樣調整後的 divs。"""
-    def split_n(r):
-        n = round(r) if r > 1 else 1 / round(1 / r)
-        return n if (r > 1.6 or r < 0.6) and abs(r / n - 1) < 0.12 else None
     for i in range(len(pts) - 1, 0, -1):
         n = split_n(pts[i - 1][2] / pts[i][2])
         if n:

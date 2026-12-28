@@ -353,6 +353,15 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(brD === 'none' && brM !== 'none', `電腦／平板不換行（br：${brD}），手機換行（br：${brM}）`);
     await page.uncheck('#optIssuer');
 
+    // 分割當天又大漲跌（1 拆 8 又跌 9.5%，r≈8.9）：分割比例取最接近的常見比例 8，不能當成 9
+    const spl = await page.evaluate(() => {
+      const ts = [1735603200, 1735689600, 1767312000, 1798070400];   // 2024-12-31 ... 
+      const c = [140, 140.9, 15.9, 24.42];
+      const j = {meta:{gmtoffset:28800}, timestamp:ts, indicators:{quote:[{close:c}], adjclose:[{adjclose:c}]}};
+      return parseChart(j).pts.map(p => p.c);
+    });
+    check(Math.abs(spl[1] - 140.9 / 8) < 1e-9 && spl[3] === 24.42, `分割比例取常見值 8（${spl[1]}）`);
+
     // Python 與瀏覽器計算一致
     const diff = await page.evaluate(cases => {
       const out = [];
