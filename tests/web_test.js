@@ -367,6 +367,14 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       none:flagsHtml({}), bad:flagsHtml({stale:'證交所讀取失敗'}), sp:flagsHtml({splits:[['2026-12-08', 8], ['2018-10-18', 0.25]]})}));
     check(fl.none === '' && fl.bad.includes('class="flag bad"') && fl.sp.includes('2026/12/08 1 拆 8') && fl.sp.includes('2018/10/18 4 合 1'), `名稱旁標示（${fl.sp}）`);
 
+    // 0052：1 拆 7，事件日期（11/19）比實際跳動（11/17）晚兩天
+    const s7 = await page.evaluate(() => {
+      const ts = [1763078400, 1763337600, 1763424000, 1763510400];   // 11/14、11/17、11/18、11/19（UTC 00:00）
+      const c = [350, 49.5, 50, 50.5];
+      return parseChart({meta:{gmtoffset:28800}, timestamp:ts, indicators:{quote:[{close:c}], adjclose:[{adjclose:c}]}, events:{splits:{a:{date:1763510400, numerator:7, denominator:1}}}}).pts.map(p => p.c);
+    });
+    check(Math.abs(s7[0] - 50) < 1e-9 && s7[3] === 50.5, `分割事件日期與跳動差兩天：仍用事件比例 7（${s7}）`);
+
     // Python 與瀏覽器計算一致
     const diff = await page.evaluate(cases => {
       const out = [];

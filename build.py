@@ -347,7 +347,8 @@ def risk_stats(pts, divs, keys=None):
     return out
 
 
-SPLIT_RATIOS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100]   # 常見的分割比例（合併為其倒數）
+SPLIT_WINDOW = 10   # Yahoo 分割事件日期與實際價格跳動可能差幾個交易日
+SPLIT_RATIOS = [2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100]   # 常見的分割比例（合併為其倒數）
 
 
 def split_n(r):
@@ -375,18 +376,26 @@ def yahoo_splits(data, off, code=""):
 
 
 def apply_splits(pts, divs, splits):
-    """依 Yahoo 的分割事件調整：生效日前後的價格落差接近事件比例，表示這段歷史沒被調整，
-    就用事件的真實比例（不是由價格推算）把更早的價格、還原價與配息金額調整過來；已調整過的不動。"""
+    """依 Yahoo 的分割事件調整：事件日期前後幾個交易日內，價格落差接近事件比例（且比「沒變動」更接近）的那天，
+    表示這段歷史沒被調整，就用事件的真實比例（不是由價格推算）把更早的價格、還原價與配息金額調整過來；已調整過的不動。
+    Yahoo 的事件日期有時和實際價格跳動差幾天，所以在 ±SPLIT_WINDOW 個交易日內找。"""
     def unadjusted(r, ratio):   # 價格落差 r 比「沒變動」更接近事件比例，且差距在 30% 內
         return abs(r / ratio - 1) < 0.3 and abs(math.log(r / ratio)) < abs(math.log(r))
 
+    def jump(k, col, ratio):   # 第 k 天相對前一天的價格落差（只算像分割的）
+        r = pts[k - 1][col] / pts[k][col]
+        return abs(math.log(r)) if unadjusted(r, ratio) else 0
+
     for d, ratio in splits:
-        i = next((k for k, p in enumerate(pts) if p[0] >= d), None)
-        if not i:
+        i0 = next((k for k, p in enumerate(pts) if p[0] >= d), None)
+        if not i0:
             continue
-        if unadjusted(pts[i - 1][2] / pts[i][2], ratio):
+        near = range(max(1, i0 - SPLIT_WINDOW), min(len(pts), i0 + SPLIT_WINDOW + 1))
+        i = max(near, key=lambda k: jump(k, 2, ratio), default=None)
+        if i and jump(i, 2, ratio):
             pts[:i] = [(x, c, a / ratio) for x, c, a in pts[:i]]
-        if unadjusted(pts[i - 1][1] / pts[i][1], ratio):
+        i = max(near, key=lambda k: jump(k, 1, ratio), default=None)
+        if i and jump(i, 1, ratio):
             pts[:i] = [(x, c / ratio, a) for x, c, a in pts[:i]]
             divs = [(x, v / ratio if x < pts[i][0] else v) for x, v in divs]
     return divs

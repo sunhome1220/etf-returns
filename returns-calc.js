@@ -115,17 +115,26 @@ function parseChart(data) {
   const splits = Object.values((data.events || {}).splits || {}).filter(ev => ev.numerator && ev.denominator)
     .map(ev => ({day:new Date((ev.date + off) * 1000).toISOString().slice(0, 10), ratio:ev.numerator / ev.denominator})).sort((x, y) => x.day < y.day ? -1 : 1);
   const unadjusted = (r, ratio) => Math.abs(r / ratio - 1) < 0.3 && Math.abs(Math.log(r / ratio)) < Math.abs(Math.log(r));   // 比「沒變動」更接近事件比例
+  // Yahoo 的事件日期有時和實際價格跳動差幾個交易日：在 ±10 個交易日內找落差最像分割的那天（與 build.py apply_splits 相同）
+  const WIN = 10, jump = (k, col, ratio) => { const r = pts[k - 1][col] / pts[k][col]; return unadjusted(r, ratio) ? Math.abs(Math.log(r)) : 0; };
+  const bestDay = (i0, col, ratio) => {
+    let best = 0, bi = -1;
+    for (let k = Math.max(1, i0 - WIN); k < Math.min(pts.length, i0 + WIN + 1); k++) { const v = jump(k, col, ratio); if (v > best) { best = v; bi = k; } }
+    return bi;
+  };
   for (const sp of splits) {
-    const i = pts.findIndex(p => p.day >= sp.day);
-    if (i < 1) continue;
-    if (unadjusted(pts[i - 1].a / pts[i].a, sp.ratio)) for (let j = 0; j < i; j++) pts[j].a /= sp.ratio;
-    if (unadjusted(pts[i - 1].c / pts[i].c, sp.ratio)) {
+    let i0 = pts.findIndex(p => p.day >= sp.day);
+    if (i0 < 0) continue;
+    let i = bestDay(i0, 'a', sp.ratio);
+    if (i > 0) for (let j = 0; j < i; j++) pts[j].a /= sp.ratio;
+    i = bestDay(i0, 'c', sp.ratio);
+    if (i > 0) {
       for (let j = 0; j < i; j++) pts[j].c /= sp.ratio;
       divs.forEach(dv => { if (dv.day < pts[i].day) dv.v /= sp.ratio; });
     }
   }
   // 事件沒涵蓋的落差才退回推算：分割當天常同時有漲跌（如 1 拆 8 又跌 10%，r≈8.9），取最接近的常見比例（與 build.py split_n 相同）
-  const RATIOS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100];
+  const RATIOS = [2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100];
   const splitN = r => {
     if (!(r > 1.6 || r < 0.6)) return 0;
     const k = r > 1 ? r : 1 / r, n = RATIOS.reduce((b, x) => Math.abs(k / x - 1) < Math.abs(k / b - 1) ? x : b);

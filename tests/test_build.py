@@ -86,7 +86,8 @@ class Splits(unittest.TestCase):
         self.assertEqual(build.split_n(1.0), None)
         self.assertEqual(build.split_n(1.3), None)  # 一般大漲跌不是分割
         self.assertAlmostEqual(build.split_n(1 / 4.1), 0.25)   # 合併 4 → 1
-        self.assertEqual(build.split_n(7.0), None)       # 不接近任何常見比例
+        self.assertEqual(build.split_n(7.0), 7)
+        self.assertEqual(build.split_n(17.5), None)     # 不接近任何常見比例
 
     def test_fix_splits_1_for_8_with_gap(self):
         d = dt.date
@@ -105,6 +106,11 @@ class Splits(unittest.TestCase):
         adj = [(d(2025, 12, 31), 17.61, 17.61), (d(2026, 1, 2), 15.9, 15.9)]
         build.fix_splits(adj, [], [(d(2026, 1, 2), 8)])    # Yahoo 已調整過：落差不像分割，不動
         self.assertEqual(adj[0][1], 17.61)
+        # 0052：1 拆 7，Yahoo 事件日期（11/19）比實際價格跳動（11/17）晚兩天，仍要用事件比例調整
+        d7 = [(d(2025, 11, 14), 350.0, 350.0), (d(2025, 11, 17), 49.5, 49.5), (d(2025, 11, 18), 50.0, 50.0), (d(2025, 11, 19), 50.5, 50.5)]
+        build.fix_splits(d7, [], [(d(2025, 11, 19), 7)])
+        self.assertAlmostEqual(d7[0][1], 50.0)
+        self.assertAlmostEqual(d7[0][2], 50.0)
         flat = [(d(2018, 10, 17), 100.0, 100.0), (d(2018, 10, 18), 101.0, 101.0)]   # 鴻海：事件「1 拆 0.8」但價格沒有落差
         build.fix_splits(flat, [], [(d(2018, 10, 18), 0.8)])
         self.assertEqual(flat[0][1], 100.0)
