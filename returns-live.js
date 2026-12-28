@@ -118,7 +118,7 @@ async function liveQuote(r, long, q) {
   const p1 = Date.UTC(y - (long ? 11 : 2), 11, 15) / 1000, p2 = (Math.floor(Date.now() / 864e5) + 1) * 86400;
   const data = await WL.chart(r.symbol, `period1=${p1}&period2=${p2}&interval=1d&events=div%7Csplit`);
   if (!data) throw new Error('查無資料');
-  const {meta, pts, divs} = parseChart(data);
+  const {meta, pts, divs} = parseChart(data, r.splits);
   r._live = {meta, pts, divs, long};   // 留著給每分鐘的台股即時報價重算
   computeLive(r, r._live, q);
 }

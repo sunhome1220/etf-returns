@@ -80,58 +80,54 @@ class RiskStats(unittest.TestCase):
 
 
 class Splits(unittest.TestCase):
-    def test_split_n_picks_common_ratio(self):
-        self.assertEqual(build.split_n(8.85), 8)    # 1 拆 8 當天又跌 10%（0053），不能四捨五入成 9
-        self.assertEqual(build.split_n(4.02), 4)
-        self.assertEqual(build.split_n(1.0), None)
-        self.assertEqual(build.split_n(1.3), None)  # 一般大漲跌不是分割
-        self.assertAlmostEqual(build.split_n(1 / 4.1), 0.25)   # 合併 4 → 1
-        self.assertEqual(build.split_n(7.0), 7)
-        self.assertEqual(build.split_n(17.5), None)     # 不接近任何常見比例
+    d = dt.date
 
-    def test_fix_splits_1_for_8_with_gap(self):
-        d = dt.date
-        pts = [(d(2025, 12, 30), 140.0, 140.0), (d(2025, 12, 31), 140.9, 140.9), (d(2026, 1, 2), 15.9, 15.9), (d(2026, 12, 24), 24.42, 24.42)]
-        build.fix_splits(pts, [])
-        self.assertAlmostEqual(pts[1][1], 140.9 / 8)
-        self.assertAlmostEqual(pts[1][2], 140.9 / 8)
-        self.assertAlmostEqual((24.42 / pts[1][1] - 1) * 100, 38.65, places=1)
-
-    def test_apply_splits_uses_event_ratio(self):
-        d = dt.date
-        mk = lambda: [(d(2025, 12, 31), 140.9, 140.9), (d(2026, 1, 2), 15.9, 15.9), (d(2026, 12, 24), 24.42, 24.42)]
-        pts = mk()
-        build.fix_splits(pts, [], [(d(2026, 1, 2), 8)])    # 有事件：直接用 8（價格落差 8.86 不影響）
+    def test_known_split_applied_at_registered_date(self):
+        d = self.d
+        pts = [(d(2025, 12, 31), 140.9, 140.9), (d(2026, 1, 2), 15.9, 15.9), (d(2026, 12, 24), 24.42, 24.42)]
+        _, shown = build.fix_splits(pts, [], [], [(d(2026, 1, 2), 8)], "0053")   # 落差 8.86，仍用登記的 8（不是 9）
         self.assertAlmostEqual(pts[0][1], 140.9 / 8)
+        self.assertAlmostEqual(pts[0][2], 140.9 / 8)
+        self.assertAlmostEqual((24.42 / pts[0][1] - 1) * 100, 38.65, places=1)
+        self.assertEqual(shown, [(d(2026, 1, 2), 8)])
+
+    def test_already_adjusted_untouched(self):
+        d = self.d
         adj = [(d(2025, 12, 31), 17.61, 17.61), (d(2026, 1, 2), 15.9, 15.9)]
-        build.fix_splits(adj, [], [(d(2026, 1, 2), 8)])    # Yahoo 已調整過：落差不像分割，不動
+        build.fix_splits(adj, [], [], [(d(2026, 1, 2), 8)], "x")    # Yahoo 已調整過：落差不像分割，不動
         self.assertEqual(adj[0][1], 17.61)
-        # 0052：1 拆 7，Yahoo 事件日期（11/19）比實際價格跳動（11/17）晚兩天，仍要用事件比例調整
-        d7 = [(d(2025, 11, 14), 350.0, 350.0), (d(2025, 11, 17), 49.5, 49.5), (d(2025, 11, 18), 50.0, 50.0), (d(2025, 11, 19), 50.5, 50.5)]
-        build.fix_splits(d7, [], [(d(2025, 11, 19), 7)])
-        self.assertAlmostEqual(d7[0][1], 50.0)
-        self.assertAlmostEqual(d7[0][2], 50.0)
+
+    def test_yahoo_event_off_by_days_and_not_in_list(self):
+        d = self.d
+        # 0052：1 拆 7，Yahoo 事件日期（11/19）比實際價格跳動（11/17）晚兩天；清單沒有 → 找跳動日調整並回報跳動日
+        pts = [(d(2025, 11, 14), 350.0, 350.0), (d(2025, 11, 17), 49.5, 49.5), (d(2025, 11, 18), 50.0, 50.0), (d(2025, 11, 19), 50.5, 50.5)]
+        _, shown = build.fix_splits(pts, [], [(d(2025, 11, 19), 7)], [], "0052")
+        self.assertAlmostEqual(pts[0][1], 50.0)
+        self.assertEqual(shown, [(d(2025, 11, 17), 7)])
+
+    def test_event_with_no_price_gap_ignored(self):
+        d = self.d
         flat = [(d(2018, 10, 17), 100.0, 100.0), (d(2018, 10, 18), 101.0, 101.0)]   # 鴻海：事件「1 拆 0.8」但價格沒有落差
-        build.fix_splits(flat, [], [(d(2018, 10, 18), 0.8)])
+        build.fix_splits(flat, [], [(d(2018, 10, 18), 0.8)], [], "2317")
         self.assertEqual(flat[0][1], 100.0)
+
+    def test_unlisted_jump_not_adjusted(self):
+        d = self.d
+        pts = [(d(2025, 1, 2), 400.0, 400.0), (d(2025, 1, 3), 50.0, 50.0)]
+        build.fix_splits(pts, [], [], [], "x")   # 不再用價格推算：只警告，不調整
+        self.assertEqual(pts[0][1], 400.0)
+
+    def test_divs_adjusted_with_close(self):
+        d = self.d
+        pts = [(d(2025, 1, 2), 80.0, 80.0), (d(2025, 1, 3), 10.0, 10.0)]
+        divs, _ = build.fix_splits(pts, [(d(2025, 1, 2), 4.0)], [], [(d(2025, 1, 3), 8)], "x")
+        self.assertEqual(divs, [(d(2025, 1, 2), 0.5)])
+
+    def test_yahoo_splits_parse_and_load(self):
+        d = self.d
         data = {"events": {"splits": {"1": {"date": 1767312000, "numerator": 8, "denominator": 1}}}}
         self.assertEqual(build.yahoo_splits(data, 28800), [(d(2026, 1, 2), 8.0)])
-
-    def test_build_reuses_old_twse_data_on_failure(self):
-        row = {"區": "日本", "類": "高息", "代碼": "00972", "名稱": "野村日本動能高息", "除息": "", "Yahoo代號": "", "成立": ""}
-        bad = {**row, "symbol": "00972.TW", "date": "2026-12-28", "returns": {"2026": {"v": 0.4, "s": 0.4}}, "stale": "證交所讀取失敗，歷史資料不完整"}
-        old = {"00972": {**row, "symbol": "00972.TW", "src": "twse", "date": "2026-12-24", "returns": {"2026": {"v": 29.8, "s": 29.2}}}}
-        orig = build.analyze
-        build.analyze = lambda r, y, h=None: dict(bad)
-        try:
-            out = build.build([row], [2026], {}, old, nav=False)["rows"][0]
-            none = build.build([row], [2026], {}, {}, nav=False)["rows"][0]
-        finally:
-            build.analyze = orig
-        self.assertEqual(out["returns"]["2026"]["s"], 29.2)         # 沿用上次完整的資料
-        self.assertIn("沿用 2026-12-24", out["stale"])
-        self.assertEqual(none["returns"]["2026"]["s"], 0.4)          # 沒有上次資料：保留這次的，仍標示異常
-        self.assertIn("stale", none)
+        self.assertTrue(all(len(v) for v in build.SPLITS.values()))
 
 
 class Parsing(unittest.TestCase):

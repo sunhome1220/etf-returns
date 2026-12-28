@@ -375,6 +375,14 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     check(Math.abs(s7[0] - 50) < 1e-9 && s7[3] === 50.5, `分割事件日期與跳動差兩天：仍用事件比例 7（${s7}）`);
 
+    // 已確認清單（row.splits）：沒有 Yahoo 事件也照登記的跳動日與比例調整；已調整過的不動
+    const kn = await page.evaluate(() => {
+      const ts = [1763078400, 1763337600, 1763424000, 1763510400], c = [350, 49.5, 50, 50.5];
+      const mk = cc => ({meta:{gmtoffset:28800}, timestamp:ts, indicators:{quote:[{close:cc}], adjclose:[{adjclose:cc}]}});
+      return {raw:parseChart(mk(c), [['2025-11-17', 7]]).pts[0].c, done:parseChart(mk([50, 49.5, 50, 50.5]), [['2025-11-17', 7]]).pts[0].c, none:parseChart(mk(c), []).pts[0].c};
+    });
+    check(Math.abs(kn.raw - 50) < 1e-9 && kn.done === 50 && kn.none === 350, `已確認清單照登記調整、已調整過不動、不用價格推算（${JSON.stringify(kn)}）`);
+
     // Python 與瀏覽器計算一致
     const diff = await page.evaluate(cases => {
       const out = [];
