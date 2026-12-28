@@ -111,6 +111,22 @@ class Splits(unittest.TestCase):
         data = {"events": {"splits": {"1": {"date": 1767312000, "numerator": 8, "denominator": 1}}}}
         self.assertEqual(build.yahoo_splits(data, 28800), [(d(2026, 1, 2), 8.0)])
 
+    def test_build_reuses_old_twse_data_on_failure(self):
+        row = {"區": "日本", "類": "高息", "代碼": "00972", "名稱": "野村日本動能高息", "除息": "", "Yahoo代號": "", "成立": ""}
+        bad = {**row, "symbol": "00972.TW", "date": "2026-12-28", "returns": {"2026": {"v": 0.4, "s": 0.4}}, "stale": "證交所讀取失敗，歷史資料不完整"}
+        old = {"00972": {**row, "symbol": "00972.TW", "src": "twse", "date": "2026-12-24", "returns": {"2026": {"v": 29.8, "s": 29.2}}}}
+        orig = build.analyze
+        build.analyze = lambda r, y, h=None: dict(bad)
+        try:
+            out = build.build([row], [2026], {}, old, nav=False)["rows"][0]
+            none = build.build([row], [2026], {}, {}, nav=False)["rows"][0]
+        finally:
+            build.analyze = orig
+        self.assertEqual(out["returns"]["2026"]["s"], 29.2)         # 沿用上次完整的資料
+        self.assertIn("沿用 2026-12-24", out["stale"])
+        self.assertEqual(none["returns"]["2026"]["s"], 0.4)          # 沒有上次資料：保留這次的，仍標示異常
+        self.assertIn("stale", none)
+
 
 class Parsing(unittest.TestCase):
     def test_parse_etf_nav(self):

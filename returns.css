@@ -154,3 +154,6 @@ tfoot td > div { width:0; min-width:100%; }   /* 不讓頁尾文字撐寬欄位 
   th.yr, td.yr { width:4.6em; min-width:4.6em; }
   .wrap { max-height:calc(100vh - 110px); } body.collapsed .wrap { max-height:calc(100vh - 50px); }
 }
+
+.flag { font-size:10px; margin-left:2px; color:#888; cursor:help; }
+.flag.bad { color:#d33; font-weight:bold; font-size:12px; }

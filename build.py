@@ -499,6 +499,7 @@ def analyze(row, years, hist=None):
                 tp, td = twse_series(row["代碼"], fd)
             except Exception as e:
                 tp, td = [], []
+                out["stale"] = "證交所讀取失敗，歷史資料不完整"   # build() 有上次的證交所資料就沿用；網頁在名稱旁顯示紅色驚嘆號
                 print("%s：證交所資料讀取失敗 %s" % (row["代碼"], e))
             if len(tp) > len(pts):
                 print("%s：Yahoo 缺歷史資料，改用證交所（%s 起 %d 筆、除息 %d 次）" % (row["代碼"], tp[0][0], len(tp), len(td)))
@@ -751,6 +752,9 @@ def build(rows, years, hist=None, old=None, nav=True):
         if r.get("error") and o and not o.get("error"):
             print("%s：%s，沿用上次資料（%s）" % (r["代碼"], r["error"], o.get("date")))
             r = results[i] = {**o, **{k: r[k] for k in CSV_FIELDS if r.get(k)}}
+        if r.get("stale") and o and not o.get("error") and o.get("src") == "twse":   # 補歷史的證交所讀取失敗：沿用上次完整的資料
+            print("%s：%s，沿用上次資料（%s）" % (r["代碼"], r["stale"], o.get("date")))
+            r = results[i] = {**o, **{k: r[k] for k in CSV_FIELDS if r.get(k)}, "stale": "證交所讀取失敗，沿用 %s 的資料" % o.get("date")}
         if r.get("成立") and not r.get("since"):   # 查無資料時也顯示清單填的成立年
             r["since"] = r["成立"]
         # 名稱留空：台股用證交所中文簡稱，否則用 Yahoo 名稱

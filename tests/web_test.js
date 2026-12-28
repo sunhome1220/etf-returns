@@ -362,6 +362,11 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     check(Math.abs(spl[1] - 140.9 / 8) < 1e-9 && spl[3] === 24.42, `有分割事件：用事件比例 8，不用價格推算（${spl[1]}）`);
 
+    // 名稱旁標示：stale＝紅色驚嘆號、splits＝分割旗標（提示文字含日期與比例）
+    const fl = await page.evaluate(() => ({
+      none:flagsHtml({}), bad:flagsHtml({stale:'證交所讀取失敗'}), sp:flagsHtml({splits:[['2026-12-08', 8], ['2018-10-18', 0.25]]})}));
+    check(fl.none === '' && fl.bad.includes('class="flag bad"') && fl.sp.includes('2026/12/08 1 拆 8') && fl.sp.includes('2018/10/18 4 合 1'), `名稱旁標示（${fl.sp}）`);
+
     // Python 與瀏覽器計算一致
     const diff = await page.evaluate(cases => {
       const out = [];
