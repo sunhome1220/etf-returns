@@ -111,7 +111,13 @@ function parseChart(data) {
   });
   if (!pts.length) return {meta, off, pts, divs};
   // Yahoo 漏掉的分割調整（收盤價與當時的配息金額同樣調整）
-  const splitN = r => { const n = r > 1 ? Math.round(r) : 1 / Math.round(1 / r); return (r > 1.6 || r < 0.6) && Math.abs(r / n - 1) < 0.12 ? n : 0; };
+  // 分割當天常同時有漲跌（如 1 拆 8 又跌 10%，r≈8.9），取最接近的常見比例（與 build.py split_n 相同）
+  const RATIOS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100];
+  const splitN = r => {
+    if (!(r > 1.6 || r < 0.6)) return 0;
+    const k = r > 1 ? r : 1 / r, n = RATIOS.reduce((b, x) => Math.abs(k / x - 1) < Math.abs(k / b - 1) ? x : b);
+    return Math.abs(k / n - 1) < 0.12 ? (r > 1 ? n : 1 / n) : 0;
+  };
   for (let i = pts.length - 1; i > 0; i--) {
     let n = splitN(pts[i - 1].a / pts[i].a);
     if (n) for (let j = 0; j < i; j++) pts[j].a /= n;

@@ -79,6 +79,24 @@ class RiskStats(unittest.TestCase):
             close(self, build.recent_returns(pts, divs), case["expect"]["recent"], k + ".recent")
 
 
+class Splits(unittest.TestCase):
+    def test_split_n_picks_common_ratio(self):
+        self.assertEqual(build.split_n(8.85), 8)    # 1 拆 8 當天又跌 10%（0053），不能四捨五入成 9
+        self.assertEqual(build.split_n(4.02), 4)
+        self.assertEqual(build.split_n(1.0), None)
+        self.assertEqual(build.split_n(1.3), None)  # 一般大漲跌不是分割
+        self.assertAlmostEqual(build.split_n(1 / 4.1), 0.25)   # 合併 4 → 1
+        self.assertEqual(build.split_n(7.0), None)       # 不接近任何常見比例
+
+    def test_fix_splits_1_for_8_with_gap(self):
+        d = dt.date
+        pts = [(d(2025, 12, 30), 140.0, 140.0), (d(2025, 12, 31), 140.9, 140.9), (d(2026, 1, 2), 15.9, 15.9), (d(2026, 12, 24), 24.42, 24.42)]
+        build.fix_splits(pts, [])
+        self.assertAlmostEqual(pts[1][1], 140.9 / 8)
+        self.assertAlmostEqual(pts[1][2], 140.9 / 8)
+        self.assertAlmostEqual((24.42 / pts[1][1] - 1) * 100, 38.65, places=1)
+
+
 class Parsing(unittest.TestCase):
     def test_parse_etf_nav(self):
         j = {"a1": [{"msgArray": [
