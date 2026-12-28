@@ -96,7 +96,7 @@ function riskStats(pts, divs, keys = Object.keys(RISK_WIN)) {
   return out;
 }
 // 解析 Yahoo 日K：補上漏掉的分割調整、缺的最後一根日K（與 build.py analyze 相同）
-function parseChart(data) {
+function parseChart(data, known) {
   const meta = data.meta, off = meta.gmtoffset ?? 28800;
   const q = data.indicators.quote[0].close, a = data.indicators.adjclose[0].adjclose;
   const pts = [];
@@ -110,32 +110,37 @@ function parseChart(data) {
     return {y:d.getUTCFullYear(), day:d.toISOString().slice(0, 10), v:ev.amount};
   });
   if (!pts.length) return {meta, off, pts, divs};
-  // Yahoo 漏掉的分割調整（收盤價與當時的配息金額同樣調整）
-  // Yahoo 的分割事件：生效日前後的價格落差接近事件比例＝這段歷史沒被調整，就用事件的真實比例調整（與 build.py apply_splits 相同）
-  const splits = Object.values((data.events || {}).splits || {}).filter(ev => ev.numerator && ev.denominator)
-    .map(ev => ({day:new Date((ev.date + off) * 1000).toISOString().slice(0, 10), ratio:ev.numerator / ev.denominator})).sort((x, y) => x.day < y.day ? -1 : 1);
-  const unadjusted = (r, ratio) => Math.abs(r / ratio - 1) < 0.3 && Math.abs(Math.log(r / ratio)) < Math.abs(Math.log(r));   // 比「沒變動」更接近事件比例
-  for (const sp of splits) {
-    const i = pts.findIndex(p => p.day >= sp.day);
-    if (i < 1) continue;
-    if (unadjusted(pts[i - 1].a / pts[i].a, sp.ratio)) for (let j = 0; j < i; j++) pts[j].a /= sp.ratio;
-    if (unadjusted(pts[i - 1].c / pts[i].c, sp.ratio)) {
-      for (let j = 0; j < i; j++) pts[j].c /= sp.ratio;
-      divs.forEach(dv => { if (dv.day < pts[i].day) dv.v /= sp.ratio; });
+  // 分割調整（與 build.py fix_splits 相同，不用價格推算）：known＝排程確認的分割（splits.json，[[跳動日, 比例]]）照登記調整；
+  // Yahoo 的分割事件若不在清單，就在事件日前後 10 個交易日內找價格跳動、用事件的比例調整。收盤價與還原價各自檢查，已調整過的不動
+  const unadjusted = (r, ratio) => Math.abs(r / ratio - 1) < 0.3 && Math.abs(Math.log(r / ratio)) < Math.abs(Math.log(r));
+  const adjustAt = (i, ratio) => {
+    if (unadjusted(pts[i - 1].a / pts[i].a, ratio)) for (let j = 0; j < i; j++) pts[j].a /= ratio;
+    if (unadjusted(pts[i - 1].c / pts[i].c, ratio)) {
+      for (let j = 0; j < i; j++) pts[j].c /= ratio;
+      divs.forEach(dv => { if (dv.day < pts[i].day) dv.v /= ratio; });
     }
-  }
-  // 事件沒涵蓋的落差才退回推算：分割當天常同時有漲跌（如 1 拆 8 又跌 10%，r≈8.9），取最接近的常見比例（與 build.py split_n 相同）
-  const RATIOS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100];
-  const splitN = r => {
-    if (!(r > 1.6 || r < 0.6)) return 0;
-    const k = r > 1 ? r : 1 / r, n = RATIOS.reduce((b, x) => Math.abs(k / x - 1) < Math.abs(k / b - 1) ? x : b);
-    return Math.abs(k / n - 1) < 0.12 ? (r > 1 ? n : 1 / n) : 0;
   };
-  for (let i = pts.length - 1; i > 0; i--) {
-    let n = splitN(pts[i - 1].a / pts[i].a);
-    if (n) for (let j = 0; j < i; j++) pts[j].a /= n;
-    n = splitN(pts[i - 1].c / pts[i].c);
-    if (n) { for (let j = 0; j < i; j++) pts[j].c /= n; divs.forEach(dv => { if (dv.day < pts[i].day) dv.v /= n; }); }
+  const findJump = (day, ratio) => {
+    const i0 = pts.findIndex(p => p.day >= day);
+    let best = 0, bi = -1;
+    if (i0 < 0) return bi;
+    for (let k = Math.max(1, i0 - 10); k < Math.min(pts.length, i0 + 11); k++) {
+      for (const col of ['c', 'a']) {
+        const r = pts[k - 1][col] / pts[k][col];
+        if (unadjusted(r, ratio) && Math.abs(Math.log(r)) > best) { best = Math.abs(Math.log(r)); bi = k; }
+      }
+    }
+    return bi;
+  };
+  const dayDiff = (x, y) => Math.abs(Date.parse(x) - Date.parse(y)) / 864e5;
+  known = known || [];
+  for (const [day, ratio] of known) { const i = pts.findIndex(p => p.day >= day); if (i > 0) adjustAt(i, ratio); }
+  const events = Object.values((data.events || {}).splits || {}).filter(ev => ev.numerator && ev.denominator)
+    .map(ev => ({day:new Date((ev.date + off) * 1000).toISOString().slice(0, 10), ratio:ev.numerator / ev.denominator}));
+  for (const ev of events) {
+    if (known.some(([day, ratio]) => Math.abs(Math.log(ev.ratio / ratio)) < 0.01 && dayDiff(ev.day, day) <= 20)) continue;
+    const i = findJump(ev.day, ev.ratio);
+    if (i > 0) adjustAt(i, ev.ratio);
   }
   // Yahoo 有時缺最後一根日K（例如除息日當天）：用最新成交價補上，期間除息一併計入還原價
   const rmt = meta.regularMarketTime, lastPx = meta.regularMarketPrice;

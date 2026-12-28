@@ -119,6 +119,12 @@ function nameClass(t) {   // 名稱樣式：放得下＝''、縮小一級＝' sm
   return nameFit[t];
 }
 // 折行的名稱：換行放在「英文／數字 → 中文」的交界（如 ProShares⏎兩倍納斯達克100）；有多個交界時取兩行寬度較大者最小的，沒有交界就交給瀏覽器依欄寬折
+// 名稱旁的小標示：紅色驚嘆號＝資料異常（如證交所讀取失敗、沿用舊資料），旗標＝Yahoo 記錄的分割（日期、比例）
+function flagsHtml(r) {
+  const splitText = ([d, x]) => `${d.replace(/-/g, '/')} ${x >= 1 ? `1 拆 ${+x.toFixed(4)}` : `${+(1 / x).toFixed(4)} 合 1`}`;
+  return (r.stale ? `<span class="flag bad" title="${esc(r.stale)}">!</span>` : '') +
+    (r.splits && r.splits.length ? `<span class="flag" title="${esc('股票分割（已調整歷史價格）：' + r.splits.map(splitText).join('；'))}">⚑</span>` : '');
+}
 function nameHtml(t) {
   // 英文開頭（發行商，如 Vanguard、ProShares、Invesco、iShares、T-Rex）＋後面的品名：統一分兩行，英文（略小）在上、中文品名在下
   const m = /^([A-Za-z][A-Za-z-]{2,}[A-Za-z])(?![A-Za-z])(.+)$/.exec(t);
@@ -158,7 +164,7 @@ function cell(c, r) {
     case 'sharpe': return `<td class="r yr ${rankClass(c, v) || (v.sort < 0 ? 'neg' : '')}" title="（近一年報酬率 − 無風險利率 ${S.rf}%）÷ 近一年年化波動">${v.sort == null ? (v.text === '(空白)' ? '' : `<span class="note">${v.text}</span>`) : v.text}</td>`;
     case 'since': return `<td class="c"${r.since ? ` title="${r.since}"` : ''}>${r.since ? v.text : ''}</td>`;
     case '名稱': return `<td class="stk" title="${esc(v.text)}">${nameHtml(v.text)}` +
-      `${r.custom ? '<span class="tag">自訂</span>' : ''}</td>`;
+      `${r.custom ? '<span class="tag">自訂</span>' : ''}${flagsHtml(r)}</td>`;
     case 'nav': return `<td class="r"${r.nav ? ` title="${r.nav.d ? `${r.nav.d.replace(/(\d{4})(\d\d)(\d\d)/, '$1/$2/$3')} ${r.nav.t} ` : ''}預估淨值${r.nav.prev ? `；前一營業日淨值 ${fmtNum(r.nav.prev)}` : ''}"` : ''}>${r.nav ? v.text : ''}</td>`;
     case 'aum': return `<td class="r"${v.sort == null ? '' : ` title="${r.nav && r.nav.u ? `發行 ${fmtInt(r.nav.u / 1000)} 千單位 × 淨值 ${fmtNum(r.nav.v)}` : 'Yahoo 基金資產規模，依匯率換算成台幣'}"`}>${v.sort == null ? '' : (r.nav && r.nav.u ? '' : '≈') + v.text}</td>`;
     case 'prem': return v.sort == null ? '<td></td>' : `<td class="r ${v.sort < 0 ? 'neg' : 'pos'}" title="正＝溢價（市價高於淨值），負＝折價">${v.text}</td>`;

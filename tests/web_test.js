@@ -362,6 +362,27 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     check(Math.abs(spl[1] - 140.9 / 8) < 1e-9 && spl[3] === 24.42, `有分割事件：用事件比例 8，不用價格推算（${spl[1]}）`);
 
+    // 名稱旁標示：stale＝紅色驚嘆號、splits＝分割旗標（提示文字含日期與比例）
+    const fl = await page.evaluate(() => ({
+      none:flagsHtml({}), bad:flagsHtml({stale:'證交所讀取失敗'}), sp:flagsHtml({splits:[['2026-12-08', 8], ['2018-10-18', 0.25]]})}));
+    check(fl.none === '' && fl.bad.includes('class="flag bad"') && fl.sp.includes('2026/12/08 1 拆 8') && fl.sp.includes('2018/10/18 4 合 1'), `名稱旁標示（${fl.sp}）`);
+
+    // 0052：1 拆 7，事件日期（11/19）比實際跳動（11/17）晚兩天
+    const s7 = await page.evaluate(() => {
+      const ts = [1763078400, 1763337600, 1763424000, 1763510400];   // 11/14、11/17、11/18、11/19（UTC 00:00）
+      const c = [350, 49.5, 50, 50.5];
+      return parseChart({meta:{gmtoffset:28800}, timestamp:ts, indicators:{quote:[{close:c}], adjclose:[{adjclose:c}]}, events:{splits:{a:{date:1763510400, numerator:7, denominator:1}}}}).pts.map(p => p.c);
+    });
+    check(Math.abs(s7[0] - 50) < 1e-9 && s7[3] === 50.5, `分割事件日期與跳動差兩天：仍用事件比例 7（${s7}）`);
+
+    // 已確認清單（row.splits）：沒有 Yahoo 事件也照登記的跳動日與比例調整；已調整過的不動
+    const kn = await page.evaluate(() => {
+      const ts = [1763078400, 1763337600, 1763424000, 1763510400], c = [350, 49.5, 50, 50.5];
+      const mk = cc => ({meta:{gmtoffset:28800}, timestamp:ts, indicators:{quote:[{close:cc}], adjclose:[{adjclose:cc}]}});
+      return {raw:parseChart(mk(c), [['2025-11-17', 7]]).pts[0].c, done:parseChart(mk([50, 49.5, 50, 50.5]), [['2025-11-17', 7]]).pts[0].c, none:parseChart(mk(c), []).pts[0].c};
+    });
+    check(Math.abs(kn.raw - 50) < 1e-9 && kn.done === 50 && kn.none === 350, `已確認清單照登記調整、已調整過不動、不用價格推算（${JSON.stringify(kn)}）`);
+
     // Python 與瀏覽器計算一致
     const diff = await page.evaluate(cases => {
       const out = [];

@@ -20,6 +20,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+from splits import SPLITS, fix_splits, yahoo_splits
 from twse import TWSE_INDEX, twse_month, twse_series
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -347,69 +348,6 @@ def risk_stats(pts, divs, keys=None):
     return out
 
 
-SPLIT_RATIOS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100]   # 常見的分割比例（合併為其倒數）
-
-
-def split_n(r):
-    """前一日價格 ÷ 當日價格 r → 分割比例（拆 n 股為 n，合併 1/n）；不像分割回傳 None。
-    分割當天常同時有漲跌（例如 1 拆 8 又跌 10%，r≈8.9），所以取最接近的常見比例，不能直接四捨五入。"""
-    if not (r > 1.6 or r < 0.6):
-        return None
-    k = r if r > 1 else 1 / r
-    n = min(SPLIT_RATIOS, key=lambda x: abs(k / x - 1))
-    if abs(k / n - 1) >= 0.12:
-        return None
-    return n if r > 1 else 1 / n
-
-
-def yahoo_splits(data, off, code=""):
-    """Yahoo 日K資料附的分割事件 → [(生效日, 比例)]（1 拆 8＝8、合併 4 → 1＝0.25），依日期排序。"""
-    out = []
-    for ev in ((data.get("events") or {}).get("splits") or {}).values():
-        num, den = ev.get("numerator"), ev.get("denominator")
-        if num and den:
-            out.append((utc_date(ev["date"] + off), num / den))
-    if out:
-        print("%s：Yahoo 分割事件 %s" % (code, "、".join("%s 1 拆 %.4g" % (d, r) for d, r in sorted(out))))
-    return sorted(out)
-
-
-def apply_splits(pts, divs, splits):
-    """依 Yahoo 的分割事件調整：生效日前後的價格落差接近事件比例，表示這段歷史沒被調整，
-    就用事件的真實比例（不是由價格推算）把更早的價格、還原價與配息金額調整過來；已調整過的不動。"""
-    def unadjusted(r, ratio):   # 價格落差 r 比「沒變動」更接近事件比例，且差距在 30% 內
-        return abs(r / ratio - 1) < 0.3 and abs(math.log(r / ratio)) < abs(math.log(r))
-
-    for d, ratio in splits:
-        i = next((k for k, p in enumerate(pts) if p[0] >= d), None)
-        if not i:
-            continue
-        if unadjusted(pts[i - 1][2] / pts[i][2], ratio):
-            pts[:i] = [(x, c, a / ratio) for x, c, a in pts[:i]]
-        if unadjusted(pts[i - 1][1] / pts[i][1], ratio):
-            pts[:i] = [(x, c / ratio, a) for x, c, a in pts[:i]]
-            divs = [(x, v / ratio if x < pts[i][0] else v) for x, v in divs]
-    return divs
-
-
-def fix_splits(pts, divs, splits=()):
-    """分割調整：有 Yahoo 的分割事件就用事件的比例（apply_splits）；事件沒涵蓋、價格卻單日變動 >40% 的，
-    才退回推算（台股單日漲跌幅有限制，視為分割/合併，比例取最接近的常見值）並印出提醒。
-    就地調整 pts（還原價、收盤價），回傳配息金額同樣調整後的 divs。"""
-    divs = apply_splits(pts, divs, splits)
-    for i in range(len(pts) - 1, 0, -1):
-        n = split_n(pts[i - 1][2] / pts[i][2])
-        if n:
-            print("  分割事件缺漏，依價格推算 %s 拆 %.4g（調整還原價）" % (pts[i][0], n))
-            pts[:i] = [(d, c, a / n) for d, c, a in pts[:i]]
-        n = split_n(pts[i - 1][1] / pts[i][1])  # 收盤價與當時的配息金額同樣調整
-        if n:
-            print("  分割事件缺漏，依價格推算 %s 拆 %.4g（調整收盤價）" % (pts[i][0], n))
-            pts[:i] = [(d, c / n, a) for d, c, a in pts[:i]]
-            divs = [(d, v / n if d < pts[i][0] else v) for d, v in divs]
-    return divs
-
-
 def append_latest_bar(pts, data, off):
     """Yahoo 有時缺最後一根日K（例如除息日當天）：用最新成交價補上（就地修改 pts），期間除息一併計入還原價。"""
     meta = data["meta"]
@@ -483,8 +421,7 @@ def analyze(row, years, hist=None):
     divs = sorted((utc_date(ev["date"] + off), ev["amount"])
                   for ev in (data.get("events") or {}).get("dividends", {}).values())
 
-    splits = yahoo_splits(data, off, row["代碼"])
-    divs = fix_splits(pts, divs, splits)
+    divs, splits = fix_splits(pts, divs, yahoo_splits(data, off), SPLITS.get(row["代碼"], ()), row["代碼"])
 
     meta = data["meta"]
     append_latest_bar(pts, data, off)
@@ -499,6 +436,7 @@ def analyze(row, years, hist=None):
                 tp, td = twse_series(row["代碼"], fd)
             except Exception as e:
                 tp, td = [], []
+                out["stale"] = "證交所讀取失敗，歷史資料不完整"   # build() 有上次的證交所資料就沿用；網頁在名稱旁顯示紅色驚嘆號
                 print("%s：證交所資料讀取失敗 %s" % (row["代碼"], e))
             if len(tp) > len(pts):
                 print("%s：Yahoo 缺歷史資料，改用證交所（%s 起 %d 筆、除息 %d 次）" % (row["代碼"], tp[0][0], len(tp), len(td)))
@@ -751,6 +689,9 @@ def build(rows, years, hist=None, old=None, nav=True):
         if r.get("error") and o and not o.get("error"):
             print("%s：%s，沿用上次資料（%s）" % (r["代碼"], r["error"], o.get("date")))
             r = results[i] = {**o, **{k: r[k] for k in CSV_FIELDS if r.get(k)}}
+        if r.get("stale") and o and not o.get("error") and o.get("src") == "twse":   # 補歷史的證交所讀取失敗：沿用上次完整的資料
+            print("%s：%s，沿用上次資料（%s）" % (r["代碼"], r["stale"], o.get("date")))
+            r = results[i] = {**o, **{k: r[k] for k in CSV_FIELDS if r.get(k)}, "stale": "證交所讀取失敗，沿用 %s 的資料" % o.get("date")}
         if r.get("成立") and not r.get("since"):   # 查無資料時也顯示清單填的成立年
             r["since"] = r["成立"]
         # 名稱留空：台股用證交所中文簡稱，否則用 Yahoo 名稱
