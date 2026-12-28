@@ -17,10 +17,21 @@ def load_splits(path=SPLITS_PATH):
             raw = json.load(f)
     except FileNotFoundError:
         return {}
-    return {code: sorted((dt.date.fromisoformat(d), float(r)) for d, r in items) for code, items in raw.items()}
+    # 每筆：[日期, 比例, 備註（可省略，給人看）]；"_ignore" ＝ {代碼: [Yahoo 事件日期]}，Yahoo 有事件但不是分割的（例如 2317 的 1 拆 0.8）
+    return {code: sorted((dt.date.fromisoformat(it[0]), float(it[1])) for it in items) for code, items in raw.items() if code != "_ignore"}
+
+
+def load_ignore(path=SPLITS_PATH):
+    try:
+        with open(path, encoding="utf-8") as f:
+            raw = json.load(f).get("_ignore") or {}
+    except FileNotFoundError:
+        return {}
+    return {code: {dt.date.fromisoformat(d) for d in days} for code, days in raw.items()}
 
 
 SPLITS = load_splits()
+IGNORE = load_ignore()
 
 
 def split_n(r):
@@ -47,8 +58,10 @@ def adjust_at(pts, divs, i, ratio):
     """在第 i 天（分割後第一天）以 ratio 調整更早的價格：收盤價、還原價各自檢查（Yahoo 常只調整其中一種），
     收盤價調整時當時的配息金額一併調整。Yahoo 已調整過的不動。就地修改 pts，回傳 divs。"""
     if unadjusted(pts[i - 1][2] / pts[i][2], ratio):
+        print("  調整 %s 1 拆 %.4g：還原價落差 %.3f" % (pts[i][0], ratio, pts[i - 1][2] / pts[i][2]))
         pts[:i] = [(x, c, a / ratio) for x, c, a in pts[:i]]
     if unadjusted(pts[i - 1][1] / pts[i][1], ratio):
+        print("  調整 %s 1 拆 %.4g：收盤價落差 %.3f" % (pts[i][0], ratio, pts[i - 1][1] / pts[i][1]))
         pts[:i] = [(x, c / ratio, a) for x, c, a in pts[:i]]
         divs = [(x, v / ratio if x < pts[i][0] else v) for x, v in divs]
     return divs
@@ -79,6 +92,8 @@ def fix_splits(pts, divs, events=(), known=(), code=""):
         if i:
             divs = adjust_at(pts, divs, i, ratio)
     for d, ratio in events:
+        if d in IGNORE.get(code, ()):
+            continue
         if any(abs(math.log(ratio / kr)) < 0.01 and abs((d - kd).days) <= 20 for kd, kr in known):
             continue   # 清單已有
         i = find_jump(pts, d, ratio)
