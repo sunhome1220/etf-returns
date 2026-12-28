@@ -114,11 +114,12 @@ function parseChart(data) {
   // Yahoo 的分割事件：生效日前後的價格落差接近事件比例＝這段歷史沒被調整，就用事件的真實比例調整（與 build.py apply_splits 相同）
   const splits = Object.values((data.events || {}).splits || {}).filter(ev => ev.numerator && ev.denominator)
     .map(ev => ({day:new Date((ev.date + off) * 1000).toISOString().slice(0, 10), ratio:ev.numerator / ev.denominator})).sort((x, y) => x.day < y.day ? -1 : 1);
+  const unadjusted = (r, ratio) => Math.abs(r / ratio - 1) < 0.3 && Math.abs(Math.log(r / ratio)) < Math.abs(Math.log(r));   // 比「沒變動」更接近事件比例
   for (const sp of splits) {
     const i = pts.findIndex(p => p.day >= sp.day);
     if (i < 1) continue;
-    if (Math.abs(pts[i - 1].a / pts[i].a / sp.ratio - 1) < 0.3) for (let j = 0; j < i; j++) pts[j].a /= sp.ratio;
-    if (Math.abs(pts[i - 1].c / pts[i].c / sp.ratio - 1) < 0.3) {
+    if (unadjusted(pts[i - 1].a / pts[i].a, sp.ratio)) for (let j = 0; j < i; j++) pts[j].a /= sp.ratio;
+    if (unadjusted(pts[i - 1].c / pts[i].c, sp.ratio)) {
       for (let j = 0; j < i; j++) pts[j].c /= sp.ratio;
       divs.forEach(dv => { if (dv.day < pts[i].day) dv.v /= sp.ratio; });
     }

@@ -7,6 +7,7 @@
 """
 import argparse
 import hashlib
+import math
 import calendar
 import csv
 import datetime as dt
@@ -376,13 +377,16 @@ def yahoo_splits(data, off, code=""):
 def apply_splits(pts, divs, splits):
     """依 Yahoo 的分割事件調整：生效日前後的價格落差接近事件比例，表示這段歷史沒被調整，
     就用事件的真實比例（不是由價格推算）把更早的價格、還原價與配息金額調整過來；已調整過的不動。"""
+    def unadjusted(r, ratio):   # 價格落差 r 比「沒變動」更接近事件比例，且差距在 30% 內
+        return abs(r / ratio - 1) < 0.3 and abs(math.log(r / ratio)) < abs(math.log(r))
+
     for d, ratio in splits:
         i = next((k for k, p in enumerate(pts) if p[0] >= d), None)
         if not i:
             continue
-        if abs(pts[i - 1][2] / pts[i][2] / ratio - 1) < 0.3:
+        if unadjusted(pts[i - 1][2] / pts[i][2], ratio):
             pts[:i] = [(x, c, a / ratio) for x, c, a in pts[:i]]
-        if abs(pts[i - 1][1] / pts[i][1] / ratio - 1) < 0.3:
+        if unadjusted(pts[i - 1][1] / pts[i][1], ratio):
             pts[:i] = [(x, c / ratio, a) for x, c, a in pts[:i]]
             divs = [(x, v / ratio if x < pts[i][0] else v) for x, v in divs]
     return divs

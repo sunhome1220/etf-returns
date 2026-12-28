@@ -105,6 +105,9 @@ class Splits(unittest.TestCase):
         adj = [(d(2025, 12, 31), 17.61, 17.61), (d(2026, 1, 2), 15.9, 15.9)]
         build.fix_splits(adj, [], [(d(2026, 1, 2), 8)])    # Yahoo 已調整過：落差不像分割，不動
         self.assertEqual(adj[0][1], 17.61)
+        flat = [(d(2018, 10, 17), 100.0, 100.0), (d(2018, 10, 18), 101.0, 101.0)]   # 鴻海：事件「1 拆 0.8」但價格沒有落差
+        build.fix_splits(flat, [], [(d(2018, 10, 18), 0.8)])
+        self.assertEqual(flat[0][1], 100.0)
         data = {"events": {"splits": {"1": {"date": 1767312000, "numerator": 8, "denominator": 1}}}}
         self.assertEqual(build.yahoo_splits(data, 28800), [(d(2026, 1, 2), 8.0)])
 
